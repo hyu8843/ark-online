@@ -1331,6 +1331,7 @@ const cleanNum=v=>cl(Math.round(+v)||10,1,99);
 const fin=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 function netPres(patch){const r=NET.room;if(!r)return;try{const pr=r.presence(patch);if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 /* external online: PeerJS room, first in is the hub */
+const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|; wv\)/i.test(navigator.userAgent||'');
 const PJS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
 function loadPeerLib(){
  if(window.Peer)return Promise.resolve(true);
@@ -1338,13 +1339,14 @@ function loadPeerLib(){
 }
 function roomName(){const h=decodeURIComponent((location.hash||'').slice(1)).replace(/[^0-9A-Za-z가-힣_-]/g,'').slice(0,20);return h||'기본'}
 function roomKey(){
- const src=(location.host||'local')+(location.pathname||'/')+'|'+roomName();let h=5381,g=52711;
+ const src=String(location.host||'local').toLowerCase().replace(/^www\./,'')+'|'+roomName();let h=5381,g=52711;
  for(let i=0;i<src.length;i++){const c=src.charCodeAt(i);h=((h*33)^c)>>>0;g=((g*31)+c)>>>0}
  return 'arkonline-'+h.toString(36)+g.toString(36);
 }
 function mkPeerRoom(){
  const KEY=roomKey(),ME='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
- const R={hub:false,peer:null,hubConn:null,mem:new Map(),view:new Map(),pr:{},ord:1e6,cnt:0,subs:[],errs:[],cons:[],up:false,gen:0,last:0,tries:0,stop:false,name:roomName()};
+ const R={hub:false,peer:null,hubConn:null,mem:new Map(),view:new Map(),pr:{},ord:1e6,cnt:0,subs:[],errs:[],cons:[],up:false,gen:0,last:0,tries:0,stop:false,name:roomName(),stage:'서버에 연결하는 중',fails:0,err:'',dsc:0};
+ const stg=(t)=>{R.stage=t;emit()};
  const clone=o=>JSON.parse(JSON.stringify(o));
  const list=()=>{const out=[{peer:ME,kind:'user',sameTab:true,ord:R.ord,presence:clone(R.pr)}];for(const [id,v] of R.view)out.push({peer:id,kind:'user',sameTab:false,ord:v.ord,presence:v.pr});return out};
  let pq=0;const emit=()=>{if(pq)return;pq=1;Promise.resolve().then(()=>{pq=0;const ch={peers:list()};for(const f of R.subs)try{f(ch)}catch(e){}})};
@@ -1363,7 +1365,7 @@ function mkPeerRoom(){
  const retry=why=>{
   if(R.stop)return;const g=++R.gen;setUp(false);
   try{R.peer&&R.peer.destroy()}catch(e){}R.peer=null;R.hubConn=null;R.hub=false;resetView();
-  R.tries++;setTimeout(()=>{if(g===R.gen)start()},R.tries<3?250+Math.random()*900:1500+Math.random()*2500);
+  R.tries++;R.stage=R.fails?`방장과 직접 연결이 안 돼서 다시 시도하는 중 (${R.fails}번째)`:'다시 연결하는 중';emit();setTimeout(()=>{if(g===R.gen)start()},R.tries<3?250+Math.random()*900:1500+Math.random()*2500);
  };
  function becomeHub(pe){
   R.hub=true;R.ord=0;R.cnt=0;R.tries=0;setUp(true);emit();
@@ -1384,17 +1386,19 @@ function mkPeerRoom(){
    const gone=()=>{for(const [id,v] of R.mem)if(v.c===c){R.mem.delete(id);R.view.delete(id);for(const w of R.mem.values())send(w.c,{t:'bye',id});emit()}};
    c.on('close',gone);c.on('error',gone);
   });
-  pe.on('disconnected',()=>{if(!R.stop&&R.peer===pe)setTimeout(()=>{try{if(!pe.destroyed)pe.reconnect()}catch(e){}},800)});
+  pe.on('disconnected',()=>{if(R.stop||R.peer!==pe)return;R.dsc=Date.now();setTimeout(()=>{try{if(!pe.destroyed&&pe.disconnected)pe.reconnect()}catch(e){}},500)});
+  pe.on('open',()=>{R.dsc=0});
+  stg('내가 방장이에요');
  }
  function becomeClient(){
-  const g=R.gen,pe=new window.Peer({debug:0});R.peer=pe;
-  const to=setTimeout(()=>{if(g===R.gen&&!R.up)retry('timeout')},9000);
-  pe.on('error',e=>{if(g!==R.gen)return;clearTimeout(to);retry(e&&e.type)});
+  const g=R.gen,pe=new window.Peer({debug:0});R.peer=pe;stg('방장을 찾았어요. 방장에게 연결하는 중');
+  const to=setTimeout(()=>{if(g===R.gen&&!R.up){R.fails++;R.err='direct';retry('timeout')}},9000);
+  pe.on('error',e=>{if(g!==R.gen)return;clearTimeout(to);R.err=e&&e.type||'';retry(e&&e.type)});
   pe.on('open',()=>{if(g!==R.gen)return;
    const c=pe.connect(KEY,{serialization:'json',reliable:true});R.hubConn=c;
-   c.on('open',()=>{if(g!==R.gen)return;send(c,{t:'hi',id:ME,pr:R.pr})});
+   c.on('open',()=>{if(g!==R.gen)return;stg('방장과 연결됐어요. 입장하는 중');send(c,{t:'hi',id:ME,pr:R.pr})});
    c.on('data',m=>{if(g!==R.gen||!m||typeof m!=='object')return;R.last=Date.now();
-    if(m.t==='all'&&Array.isArray(m.peers)){clearTimeout(to);R.tries=0;R.ord=fin(m.you,1);R.view.clear();for(const q of m.peers)if(q&&typeof q.id==='string'&&q.id!==ME)R.view.set(q.id,{ord:fin(q.ord,99),pr:q.pr&&typeof q.pr==='object'?q.pr:{}});setUp(true);emit()}
+    if(m.t==='all'&&Array.isArray(m.peers)){clearTimeout(to);R.tries=0;R.fails=0;R.stage='방에 들어왔어요';R.ord=fin(m.you,1);R.view.clear();for(const q of m.peers)if(q&&typeof q.id==='string'&&q.id!==ME)R.view.set(q.id,{ord:fin(q.ord,99),pr:q.pr&&typeof q.pr==='object'?q.pr:{}});setUp(true);emit()}
     else if(m.t==='j'&&typeof m.id==='string'){R.view.set(m.id,{ord:fin(m.ord,99),pr:m.pr||{}});emit()}
     else if(m.t==='p'&&typeof m.id==='string'&&m.pa&&typeof m.pa==='object'){const v=R.view.get(m.id);if(v){Object.assign(v.pr,m.pa);emit()}}
     else if(m.t==='bye'&&typeof m.id==='string'){R.view.delete(m.id);emit()}
@@ -1403,21 +1407,25 @@ function mkPeerRoom(){
   });
  }
  function start(){
-  if(R.stop)return;const g=++R.gen;let pe;
+  if(R.stop)return;const g=++R.gen;let pe;if(!R.fails)R.stage='서버에 연결하는 중';
   try{pe=new window.Peer(KEY,{debug:0})}catch(e){retry('make');return}
   R.peer=pe;
   pe.on('open',()=>{if(g===R.gen)becomeHub(pe)});
   pe.on('error',e=>{if(g!==R.gen)return;const t=e&&e.type;
-   if(t==='unavailable-id'){try{pe.destroy()}catch(x){}R.peer=null;becomeClient()}
-   else if(!R.hub)retry(t)});
+   if(t==='unavailable-id'&&!R.hub){try{pe.destroy()}catch(x){}R.peer=null;becomeClient()}
+   else if(!R.hub)retry(t);
+   else if(['unavailable-id','network','server-error','socket-error','socket-closed'].includes(t)){R.err=t;retry('hub-'+t)}});
  }
  setInterval(()=>{const now=Date.now();
+  if(R.hub&&R.dsc&&now-R.dsc>6000){R.dsc=0;retry('hub-lost');return}
   if(R.hub){for(const [id,v] of [...R.mem]){if(now-v.seen>10000){R.mem.delete(id);R.view.delete(id);try{v.c.close()}catch(e){}for(const w of R.mem.values())send(w.c,{t:'bye',id});emit()}else send(v.c,{t:'hb'})}}
   else if(R.up&&R.hubConn){send(R.hubConn,{t:'p',pa:{}});if(R.last&&now-R.last>9000)retry('quiet')}
  },2000);
+ try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||R.stop)return;const pe=R.peer;if(!R.up||!pe||pe.destroyed||(R.hub&&pe.disconnected)){R.tries=0;retry('wake')}})}catch(e){}
  start();
  return {
   name:R.name,
+  get stage(){return R.stage},get fails(){return R.fails},
   presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();Object.assign(R.pr,clone(patch));
    if(R.hub)relay(ME,clone(patch));else send(R.hubConn,{t:'p',pa:patch});emit();return Promise.resolve()},
   onPeers(cb,err){R.subs.push(cb);if(err)R.errs.push(err);emit()},
@@ -1429,7 +1437,7 @@ async function netConnect(){
  if(NET.room)return NET.room;
  let r=null;
  if(window.claude&&window.claude.use){try{r=await window.claude.use('room')}catch(e){r=null}}
- else{const ok=await loadPeerLib();if(!ok)return null;try{r=mkPeerRoom();NET.ext=r.name}catch(e){r=null}}
+ else{if(!window.RTCPeerConnection){NET.noRTC=1;return null}const ok=await loadPeerLib();if(!ok)return null;try{r=mkPeerRoom();NET.ext=r.name}catch(e){r=null}}
  if(!r)return null;
  NET.room=r;
  try{r.onPeers(ch=>{NET.peers=ch.peers||[];const m=NET.peers.find(p=>p.sameTab);if(m)NET.me=m.peer;netPeers()},e=>{NET.dead=e&&e.code||'err';lobbyRender()})}catch(e){NET.dead='err'}
@@ -1466,12 +1474,12 @@ function netAbort(msg){NET.note=msg;if(NET.gid)NET.ended[NET.gid]=1;netToLobby()
 function lobbyRender(){
  if(NET.st!=='lobby')return;
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
- if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
+ if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
  else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
- $('lb-host').textContent=(NET.ext&&!NET.conn)?'같은 방 사람들과 연결하는 중이에요.':!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
+ $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 회사나 부대 와이파이라면 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
  if(NET.ext&&NET.conn)$('lb-host').textContent+=' 다른 방을 쓰려면 주소 끝에 #방이름을 붙여서 열어요.';
  let mine=null;
  for(const t of [0,1]){
