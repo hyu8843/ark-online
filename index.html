@@ -1019,7 +1019,7 @@ function step(dt){
  if(S.phase==='restart')updRestart(dt);
  for(const p of S.ps){
   const C=hc(p);
-  if(C)withCtx(C,()=>{if(C!==CUR&&C.q.length)runQ(C);ctxTick(dt);control(p,dt)});
+  if(C)withCtx(C,()=>{if(C!==LOC&&C.q.length)runQ(C);ctxTick(dt);control(p,dt)});
   else if(!(S.phase==='restart'&&S.rs&&p===S.rs.tk))ai(p,dt);
  }
  for(const p of S.ps)move(p,dt);
@@ -1349,11 +1349,12 @@ function mkRelayRoom(){
  const T='arkon1/'+roomKey(),ME='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
  const R={cl:null,bi:0,pr:{},ord:Date.now(),view:new Map(),subs:[],cons:[],up:false,stop:false,name:roomName(),stage:'서버에 연결하는 중',fails:0,gen:0};
  const clone=o=>JSON.parse(JSON.stringify(o));
- const list=()=>{const out=[{peer:ME,kind:'user',sameTab:true,ord:R.ord,presence:clone(R.pr)}];for(const [id,v] of R.view)out.push({peer:id,kind:'user',sameTab:false,ord:v.ord,presence:v.pr});return out};
+ const list=()=>{const out=[{peer:ME,kind:'user',sameTab:true,ord:R.ord,presence:Object.assign({},R.pr)}];for(const [id,v] of R.view)out.push({peer:id,kind:'user',sameTab:false,ord:v.ord,presence:v.pr});return out};
  let pq=0;const emit=()=>{if(pq)return;pq=1;Promise.resolve().then(()=>{pq=0;const ch={peers:list()};for(const f of R.subs)try{f(ch)}catch(e){}})};
+ let isub=false;const syncSub=()=>{const want=!!R.pr.gm&&R.up,c=R.cl;if(!c||want===isub)return;isub=want;try{want?c.subscribe(T+'/i/+',{qos:0}):c.unsubscribe(T+'/i/+')}catch(e){}};
  const setUp=v=>{if(R.up===v)return;R.up=v;for(const f of R.cons)try{f(v)}catch(e){}emit()};
  const pub=(sub,obj)=>{const c=R.cl;if(!c||!R.up)return;try{c.publish(T+sub,JSON.stringify(obj),{qos:0})}catch(e){}};
- const full=()=>pub('/p/'+ME,{o:R.ord,f:1,pa:R.pr});
+ const full=()=>{const pa=Object.assign({},R.pr);delete pa.i;pub('/p/'+ME,{o:R.ord,f:1,pa});if(R.pr.i)pub('/i/'+ME,{i:R.pr.i})};
  function onMsg(topic,buf){
   const parts=String(topic).split('/'),kind=parts[2],id=parts[3];
   if(!id||id===ME||!/^[0-9a-z]{4,24}$/.test(id))return;
@@ -1361,11 +1362,12 @@ function mkRelayRoom(){
   let m;try{m=JSON.parse(String(buf))}catch(e){return}
   if(!m||typeof m!=='object')return;
   if(kind==='h'){setTimeout(full,Math.random()*400);return}
+  if(kind==='i'){const v=R.view.get(id);if(v&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now();emit()}return}
   if(kind!=='p'||!m.pa||typeof m.pa!=='object')return;
   let v=R.view.get(id);
   if(!v){if(!m.f){pub('/h/'+ME,{});return}v={ord:fin(m.o,9e12),pr:{},seen:0};R.view.set(id,v)}
   v.seen=Date.now();v.ord=fin(m.o,v.ord);
-  if(m.f)v.pr=m.pa;else Object.assign(v.pr,m.pa);
+  if(m.f){const i=v.pr.i;v.pr=m.pa;if(i&&!('i' in m.pa))v.pr.i=i}else Object.assign(v.pr,m.pa);
   emit();
  }
  function connect(){
@@ -1373,8 +1375,8 @@ function mkRelayRoom(){
   let c;try{c=window.mqtt.connect(url,{clientId:ME+'-'+g,keepalive:15,clean:true,reconnectPeriod:2000,connectTimeout:8000,will:{topic:T+'/x/'+ME,payload:'1',qos:0,retain:false}})}catch(e){R.bi++;setTimeout(connect,500);return}
   R.cl=c;
   const to=setTimeout(()=>{if(g===R.gen&&!R.up){R.fails++;R.bi++;try{c.end(true)}catch(e){}connect()}},9000);
-  c.on('connect',()=>{if(g!==R.gen)return;clearTimeout(to);R.fails=0;
-   c.subscribe([T+'/p/+',T+'/x/+',T+'/h/+'],{qos:0},()=>{if(g!==R.gen)return;R.stage='방에 들어왔어요';setUp(true);pub('/h/'+ME,{});full()})});
+  c.on('connect',()=>{if(g!==R.gen)return;clearTimeout(to);R.fails=0;isub=false;
+   c.subscribe([T+'/p/+',T+'/x/+',T+'/h/+'],{qos:0},()=>{if(g!==R.gen)return;R.stage='방에 들어왔어요';setUp(true);syncSub();pub('/h/'+ME,{});full()})});
   c.on('message',(t,b)=>{if(g===R.gen)onMsg(t,b)});
   c.on('offline',()=>{if(g===R.gen){R.stage='다시 연결하는 중';setUp(false)}});
   c.on('close',()=>{if(g===R.gen&&R.up){R.stage='다시 연결하는 중';setUp(false)}});
@@ -1385,7 +1387,9 @@ function mkRelayRoom(){
  connect();
  return {
   name:R.name,get stage(){return R.stage},get fails(){return R.fails},
-  presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();const p=clone(patch);Object.assign(R.pr,p);pub('/p/'+ME,{o:R.ord,pa:p});emit();return Promise.resolve()},
+  presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();const p=Object.assign({},patch);Object.assign(R.pr,p);
+   if('i' in p){const i=p.i;delete p.i;if(i)pub('/i/'+ME,{i})}
+   if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
   onPeers(cb){R.subs.push(cb);emit()},
   onConnection(cb){R.cons.push(cb);cb(R.up)},
   leave(){R.stop=true;try{pub('/x/'+ME,{});R.cl&&R.cl.end(true)}catch(e){}}
@@ -1434,7 +1438,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 26':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 27':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1515,7 +1519,7 @@ function netHostIn(){
   C.gone=0;
   if(!i||typeof i!=='object'||i.g!==NET.gid)continue;
   C.tin.dx=cl(fin(i.x)/100,-1,1);C.tin.dy=cl(fin(i.y)/100,-1,1);const l=hyp(C.tin.dx,C.tin.dy);if(l>1){C.tin.dx/=l;C.tin.dy/=l}
-  C.held.spr=!!i.s;C.held.pass=!!i.p;
+  C.held.spr=!!i.s;C.held.pass=!!i.p;C.ic=fin(i.c);
   if(Array.isArray(i.e))for(const e of i.e){if(!Array.isArray(e))continue;const sq=fin(e[0],-1);if(sq<=C.seq)continue;C.seq=sq;
    const t=e[1],a=e[2];if(['pd','pu','sd','su','sw'].includes(t)&&(t[0]!=='p'||['pass','thru','lob'].includes(a)))C.q.push([t,a]);if(C.q.length>12)C.q.shift()}
  }
@@ -1527,7 +1531,7 @@ function snap(){
   b:[R(b.x),R(b.y),R(b.z),R(b.vx),R(b.vy),R(b.vz),ix(b.own),ix(b.tgt),b.shot?1:0,b.ap||0],p:P,
   rs:r?[r.type,r.team,ix(r.tk),r.ready?1:0,r.aa==null?null:R(r.aa*100),R(r.x),R(r.y)]:null,
   bn:NET.bn,wh:NET.wh,gt:S.gTeam==null?-1:S.gTeam,gs:ix(S.gSc),gd:S.gSide||0,se:NET.seats,
-  st:[S.st.sh[0],S.st.sh[1],R(S.st.po[0]),R(S.st.po[1])],lg:S.log.slice(-12).map(g=>[g.m,g.team,String(g.who).slice(0,16)])};
+  ak:S.ps.map(p=>{const C=hc(p);return C&&C!==LOC?C.ic||0:0}),st:[S.st.sh[0],S.st.sh[1],R(S.st.po[0]),R(S.st.po[1])],lg:S.log.slice(-12).map(g=>[g.m,g.team,String(g.who).slice(0,16)])};
 }
 function netHostOut(){NET.fr++;if(NET.fr%3===0)netPres({gm:snap()})}
 function clientApply(g){
@@ -1546,32 +1550,67 @@ function clientApply(g){
  if(Array.isArray(g.lg))S.log=g.lg.filter(Array.isArray).map(z=>({m:fin(z[0]),team:z[1]?1:0,who:String(z[2]).slice(0,16)}));
  if(S.phase==='end'&&!NET.endShown){NET.endShown=true;endGame()}
 }
+function predStep(st,h,own,sta){
+ const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=(run?USPR:RUN)*(own?(run?.95:.9):1);
+ let ax=h[1]*sp-st.vx,ay=h[2]*sp-st.vy;const al=hyp(ax,ay),m=ACC*dtt*(run?1.7:1.35);if(al>m){ax*=m/al;ay*=m/al}
+ st.vx+=ax;st.vy+=ay;st.x=cl(st.x+st.vx*dtt,-24,W+24);st.y=cl(st.y+st.vy*dtt,-18,H+18);
+}
 function clientStep(dt){
  const g=NET.gm;if(!S||!g)return;
- if(g.sq!==NET.lsq){NET.lsq=g.sq;NET.rt=0;clientApply(g);if(!S)return}
+ const now=performance.now(),me=S.ctrl,mi=S.ps.indexOf(me);
+ if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null}
+ let fresh=false;
+ if(g.sq!==NET.lsq){NET.lsq=g.sq;NET.rt=0;NET.snapT=now;fresh=true;clientApply(g);if(!S)return;
+  const c=Array.isArray(g.ak)?fin(g.ak[mi]):0;
+  if(c&&c!==NET.lak){NET.lak=c;const t=NET.sendT[c];if(t&&now-t<2000)NET.rtt=cl(NET.rtt+(now-t-25-NET.rtt)*.2,30,800)}}
+ /* input first, so my own player can move on this frame */
+ let dx=(held.right?1:0)-(held.left?1:0)+tin.dx,dy=(held.down?1:0)-(held.up?1:0)+tin.dy;const l=hyp(dx,dy);if(l>1){dx/=l;dy/=l}
+ S.in={dx,dy};
+ const qx=Math.round(dx*10)*10,qy=Math.round(dy*10)*10;
+ NET.hist.push([now,qx/100,qy/100,held.spr?1:0,dt]);while(NET.hist.length&&now-NET.hist[0][0]>1600)NET.hist.shift();
  NET.rt+=dt;const a=Math.min(NET.rt,.2)*TEMPO,P=Array.isArray(g.p)?g.p:[],k=Math.min(1,dt*12);
+ const B=Array.isArray(g.b)?g.b:[W/2,H/2,0,0,0,0,-1,-1,0,0],b=S.b;
+ b.own=S.ps[B[6]]||null;b.tgt=S.ps[B[7]]||null;
+ const mo=mi*9,mfl=fin(P[mo+5]);
+ const pred=mi>=0&&mo+8<P.length&&S.phase==='play'&&!(mfl&2)&&!(mfl&4)&&!(held.pass&&b.own!==me&&!(b.own&&b.own.team===me.team))&&!(!b.own&&b.tgt===me);
  S.ps.forEach((p,i)=>{const o=i*9;if(o+8>=P.length)return;
   const tx=fin(P[o])+fin(P[o+2])*a,ty=fin(P[o+1])+fin(P[o+3])*a;
-  if(Math.abs(tx-p.x)+Math.abs(ty-p.y)>150){p.x=tx;p.y=ty}else{p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k}
-  p.vx=fin(P[o+2]);p.vy=fin(P[o+3]);const an=fin(P[o+4])/100;p.fx=Math.cos(an);p.fy=Math.sin(an);
+  if(!(pred&&p===me)){if(Math.abs(tx-p.x)+Math.abs(ty-p.y)>150){p.x=tx;p.y=ty}else{p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k}
+   p.vx=fin(P[o+2]);p.vy=fin(P[o+3]);const an=fin(P[o+4])/100;p.fx=Math.cos(an);p.fy=Math.sin(an)}
   const fl=fin(P[o+5]);p.spr=!!(fl&1);p.sl=fl&2?.3:0;p.stun=fl&4?.2:0;p.gkh=fl&8?.5:0;p.tkT=fl&16?.1:0;
   if(p.kT>0)p.kT-=dt*TEMPO;if(p.hdT>0)p.hdT-=dt*TEMPO;
   const s=hyp(p.vx,p.vy);p.ph+=dt*TEMPO*(s<6?0:4.2+s*.031);p.st=fin(P[o+8],100)/100;
  });
- const B=Array.isArray(g.b)?g.b:[W/2,H/2,0,0,0,0,-1,-1,0,0],b=S.b;
+ if(pred){
+  /* the host's view of me is about one round trip old: replay my inputs since then */
+  const st={x:fin(P[mo]),y:fin(P[mo+1]),vx:fin(P[mo+2]),vy:fin(P[mo+3])},t0=NET.snapT-NET.rtt,own=b.own===me;
+  for(const h of NET.hist)if(h[0]>t0)predStep(st,h,own,me.st);
+  if(NET.co===null||!NET.ls){NET.co={x:0,y:0}}
+  else if(fresh){const o={x:NET.ls.x,y:NET.ls.y,vx:NET.ls.vx,vy:NET.ls.vy};predStep(o,NET.hist[NET.hist.length-1],own,me.st);
+   let cx=NET.co.x+o.x-st.x,cy=NET.co.y+o.y-st.y;if(Math.abs(cx)+Math.abs(cy)>140){cx=0;cy=0}NET.co={x:cx,y:cy}}
+  NET.ls={x:st.x,y:st.y,vx:st.vx,vy:st.vy};
+  const d=Math.exp(-dt*4);NET.co.x*=d;NET.co.y*=d;
+  me.x=st.x+NET.co.x;me.y=st.y+NET.co.y;me.vx=st.vx;me.vy=st.vy;
+  if(!NET.mf){NET.mf={x:me.fx,y:me.fy}}
+  const s=hyp(st.vx,st.vy);if(s>25){const kk=Math.min(1,dt*TEMPO*(own?13:20));NET.mf.x+=(st.vx/s-NET.mf.x)*kk;NET.mf.y+=(st.vy/s-NET.mf.y)*kk;const fl=hyp(NET.mf.x,NET.mf.y)||1;NET.mf.x/=fl;NET.mf.y/=fl}
+  me.fx=NET.mf.x;me.fy=NET.mf.y;
+ }else{NET.co=null;NET.mf=null;NET.ls=null}
  const air=B[2]>0||B[5]>0,tx=fin(B[0])+fin(B[3])*a,ty=fin(B[1])+fin(B[4])*a,tz=Math.max(0,fin(B[2])+(air?fin(B[5])*a-.5*G*a*a:0));
  const kb=Math.min(1,dt*20);
- if(Math.abs(tx-b.x)+Math.abs(ty-b.y)>120){b.x=tx;b.y=ty;b.z=tz}else{b.x+=(tx-b.x)*kb;b.y+=(ty-b.y)*kb;b.z+=(tz-b.z)*kb}
- b.vx=fin(B[3]);b.vy=fin(B[4]);b.vz=fin(B[5]);b.own=S.ps[B[6]]||null;b.tgt=S.ps[B[7]]||null;b.shot=!!B[8];b.ap=B[9]===1||B[9]===2?B[9]:0;
+ if(pred&&b.own===me){b.x=me.x+(fin(B[0])-fin(P[mo]));b.y=me.y+(fin(B[1])-fin(P[mo+1]));b.z=tz}
+ else if(Math.abs(tx-b.x)+Math.abs(ty-b.y)>120){b.x=tx;b.y=ty;b.z=tz}else{b.x+=(tx-b.x)*kb;b.y+=(ty-b.y)*kb;b.z+=(tz-b.z)*kb}
+ b.vx=fin(B[3]);b.vy=fin(B[4]);b.vz=fin(B[5]);b.shot=!!B[8];b.ap=B[9]===1||B[9]===2?B[9]:0;
  if(S.charge>=0)S.charge=Math.min(1,S.charge+dt*TEMPO*1.05);
  if(S.pc){if(!canKick(S.ctrl))S.pc=null;else S.pc.v=Math.min(1,S.pc.v+dt*TEMPO*1.4)}
- let dx=(held.right?1:0)-(held.left?1:0)+tin.dx,dy=(held.down?1:0)-(held.up?1:0)+tin.dy;const l=hyp(dx,dy);if(l>1){dx/=l;dy/=l}
- S.in={dx,dy};
  S.pt=b.own===S.ctrl&&S.phase==='play'?passPick(S.ctrl,S.pc?S.pc.a:'pass',S.pc?S.pc.v:-1):null;
  {const j=$('joy');if(j&&j.classList)j.classList.toggle('run',!!held.spr)}
- const inp={g:NET.gid,x:Math.round(dx*100),y:Math.round(dy*100),s:held.spr?1:0,p:held.pass?1:0,e:NET.ev.slice()};
- const key=JSON.stringify(inp);NET.fr++;
- if(key!==NET.lastIn&&(NET.fr%2===0||NET.fr===1)){NET.lastIn=key;netPres({i:inp})}
+ /* buttons go out at once; stick changes at most ~20 times a second; repeat now and then in case one was lost */
+ const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;
+ if(evN||(mvN&&now-NET.lsT>=45)||now-NET.lsT>=250){
+  if(evN||mvN){NET.ic=NET.ic%999+1;NET.sendT[NET.ic]=now;const old=NET.ic-40;if(old>0)delete NET.sendT[old];else delete NET.sendT[old+999]}
+  NET.les=NET.es;NET.lmk=mk;NET.lsT=now;
+  netPres({i:{g:NET.gid,x:qx,y:qy,s:held.spr?1:0,p:held.pass?1:0,e:NET.ev.slice(),c:NET.ic}});
+ }
 }
 $('online').addEventListener('click',()=>openLobby());
 $('lb-out').addEventListener('click',()=>{netLeave();showMenu()});
