@@ -251,11 +251,11 @@ const HAIR=['#2a1d14','#141414','#3b2a1e','#5a3b22','#1d1d24','#2e2118'];
 const DIFF={easy:{re:.55,acc:26,tk:.32,gk:.5,sp:.9,dv:.2},normal:{re:.33,acc:15,tk:.45,gk:.66,sp:1,dv:.13},hard:{re:.18,acc:9,tk:.58,gk:.8,sp:1.06,dv:.07}};
 const MATE={re:.3,acc:14,tk:.45,gk:.66,sp:1,dv:.12};
 const KEYMAPS={
- classic:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyS:'pass',KeyW:'thru',KeyD:'shoot',KeyA:'lob',KeyQ:'sw',KeyC:'dr',ShiftLeft:'spr',ShiftRight:'spr',KeyE:'spr',Space:'spr'},
- wasd:{KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyJ:'pass',KeyL:'thru',KeyK:'shoot',KeyI:'lob',KeyC:'dr',Space:'sw',ShiftLeft:'spr',ShiftRight:'spr',KeyE:'spr',KeyH:'spr'}};
+ classic:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyS:'pass',KeyW:'thru',KeyD:'shoot',KeyA:'lob',KeyQ:'sw',KeyC:'dr',KeyZ:'cv',ShiftLeft:'spr',ShiftRight:'spr',KeyE:'spr',Space:'spr'},
+ wasd:{KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyJ:'pass',KeyL:'thru',KeyK:'shoot',KeyI:'lob',KeyC:'dr',KeyZ:'cv',Space:'sw',ShiftLeft:'spr',ShiftRight:'spr',KeyE:'spr',KeyH:'spr'}};
 const KEYTXT={
- classic:[['이동','방향키'],['패스 (꾹 누를수록 멀리) / 공 쫓기','S'],['스루패스 (꾹 누를수록 멀리)','W'],['슛 (꾹 눌러 힘 모으기) / 짧은 태클','D'],['크로스 (꾹 누를수록 멀리) / 슬라이딩 태클','A'],['드리블 (방향키와 함께)','C'],['달리기','Space','Shift','E'],['패스 요청 / 선수 전환','Q'],['카메라 바꾸기','V'],['일시정지','P','Esc']],
- wasd:[['이동','W','A','S','D'],['패스 (꾹 누를수록 멀리) / 공 쫓기','J'],['스루패스 (꾹 누를수록 멀리)','L'],['슛 (꾹 눌러 힘 모으기) / 짧은 태클','K'],['크로스 (꾹 누를수록 멀리) / 슬라이딩 태클','I'],['드리블 (방향키와 함께)','C'],['달리기','Shift','E','H'],['패스 요청 / 선수 전환','Space'],['카메라 바꾸기','V'],['일시정지','P','Esc']]};
+ classic:[['이동','방향키'],['패스 (꾹 누를수록 멀리) / 공 쫓기','S'],['스루패스 (꾹 누를수록 멀리)','W'],['슛 (꾹 눌러 힘 모으기) / 짧은 태클','D'],['크로스 (꾹 누를수록 멀리) / 슬라이딩 태클','A'],['드리블 (방향키와 함께)','C'],['감아차기 슛 (누른 채로 D)','Z'],['달리기','Space','Shift','E'],['패스 요청 / 선수 전환','Q'],['카메라 바꾸기','V'],['일시정지','P','Esc']],
+ wasd:[['이동','W','A','S','D'],['패스 (꾹 누를수록 멀리) / 공 쫓기','J'],['스루패스 (꾹 누를수록 멀리)','L'],['슛 (꾹 눌러 힘 모으기) / 짧은 태클','K'],['크로스 (꾹 누를수록 멀리) / 슬라이딩 태클','I'],['드리블 (방향키와 함께)','C'],['감아차기 슛 (누른 채로 K)','Z'],['달리기','Shift','E','H'],['패스 요청 / 선수 전환','Space'],['카메라 바꾸기','V'],['일시정지','P','Esc']]};
 
 const $=i=>document.getElementById(i);
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -295,7 +295,7 @@ function ctxTick(dt){
  if(S.charge>=0)S.charge=Math.min(1,S.charge+dt*1.05);
  if(S.pc){if(!canKick(S.ctrl))S.pc=null;else S.pc.v=Math.min(1,S.pc.v+dt*1.4)}
 }
-function runQ(C){const q=C.q;C.q=[];for(const e of q){const [t,a]=e;if(t==='pd')passDown(a);else if(t==='pu')passUp(a);else if(t==='sd')shootDown();else if(t==='su')shootUp();else if(t==='sw')press('sw');else if(t==='dr')dribble(S.ctrl)}}
+function runQ(C){const q=C.q;C.q=[];for(const e of q){const [t,a]=e;if(t==='pd')passDown(a);else if(t==='pu')passUp(a);else if(t==='sd')shootDown();else if(t==='su'){held.cv=a==='cv';shootUp();held.cv=false}else if(t==='sw')press('sw');else if(t==='dr')dribble(S.ctrl)}}
 
 /* ---------- setup ---------- */
 function newGame(seats){
@@ -486,7 +486,7 @@ function rsKick(p,type,pw=.5){
   const gx=oppX(p.team);
   if(r&&(r.type==='fk'||r.type==='pk')&&ax*fdir(p.team)>.35){
    const yy=b.y+ay*(gx-b.x)/ax;
-   if(Math.abs(yy-H/2)<GW*.75){shoot(p,pw,cl(yy,H/2-GW*.62,H/2+GW*.62));return}
+   if(Math.abs(yy-H/2)<GW*.75){shoot(p,pw,cl(yy,H/2-GW*.62,H/2+GW*.62),!!held.cv);return}
   }
   const D=aimDist('shoot',pw);
   kickTo(p,b.x+ax*D,b.y+ay*D,pw<.45?40:0,false,3);b.tgt=aimMate(p,a);b.tgT=b.tgt?2:0;return;
@@ -529,16 +529,20 @@ function userAim(p){
  if(Math.abs(dy)>.25)return gy+Math.sign(dy)*GW*.38;
  return gy+(p.y<gy?1:-1)*GW*.22;
 }
-function shoot(p,pow,aimY){
+function shoot(p,pow,aimY,curl){
  const b=S.b,gx=oppX(p.team);
  const d=hyp(gx-b.x,H/2-b.y);
- const err=isH(p)?3+d/85+(pow>.9?(pow-.9)*110:0)+(p.spr?5:0):p.q.acc*.95+d/34;
+ const err=(isH(p)?3+d/85+(pow>.9?(pow-.9)*110:0)+(p.spr?5:0):p.q.acc*.95+d/34)*(curl?1.15:1);
  aimY+=(Math.random()+Math.random()-1)*err;
- const sp=460+760*pow+Math.min(160,d*.25),a=Math.atan2(aimY-b.y,gx-b.x);
+ /* curl (Z+D): start the ball outside the post on the aimed side and bend it back in, a little slower than a plain shot */
+ let ca=0,cs=0,cT=0;
+ if(curl){cs=aimY<H/2?-1:1;const sp0=(460+760*pow+Math.min(160,d*.25))*.84;cT=d/(sp0*.93);ca=45+d*.07;aimY+=cs*ca}
+ const sp=(460+760*pow+Math.min(160,d*.25))*(curl?.84:1),a=Math.atan2(aimY-b.y,gx-b.x);
  b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;
  {const t=Math.max(.12,d/(sp*.95)),ht=cl(4+pow*30+rnd(-4,9)+(pow>.9?(pow-.9)*420:0)+Math.min(12,d/40),3,GH+40);b.vz=(ht+.5*G*t*t)/t;}b.z=1;b.tgt=null;
  S.st.sh[p.team]++;
  afterKick(p);b.shot=true;
+ if(curl){const nx=-Math.sin(a),ny=Math.cos(a),k=-cs*Math.sign(ny||1)*2*ca/(cT*cT);b.cvx=nx*k;b.cvy=ny*k;b.cvT=cT;b.cvk=b.kn}
 }
 function take(p){
  const b=S.b;{const ax=b.x-p.x,ay=b.y-p.y,al=hyp(ax,ay);if(al>2&&!p.gk){const k=.75;let fx=p.fx+(ax/al-p.fx)*k,fy=p.fy+(ay/al-p.fy)*k;const fl=hyp(fx,fy)||1;p.fx=fx/fl;p.fy=fy/fl}}b.ap=false;b.own=p;b.last=p;b.lt=p.team;b.tgt=null;b.shot=false;b.vz=0;b.z=0;
@@ -546,7 +550,7 @@ function take(p){
  if(p.team===0&&MODE()==='switch'&&!p.gk)S.ctrl=p;
  if(p.gk&&p.team===0&&!S.online&&S.ctrl!==p){S.ctrlHold=S.ctrlHold||S.ctrl;S.ctrl=p;S.charge=-1;S.pc=null}
  snd('touch');
- {const C=hc(p);if(C)withCtx(C,()=>{if(S.buf&&S.buf.t>0){const k=S.buf;S.buf=null;if(k.a==='shoot')shoot(p,k.p,userAim(p));else userPass(p,k.a)}})}
+ {const C=hc(p);if(C)withCtx(C,()=>{if(S.buf&&S.buf.t>0){const k=S.buf;S.buf=null;if(k.a==='shoot')shoot(p,k.p,userAim(p),!!k.cv);else userPass(p,k.a)}})}
 }
 function header(p,k){
  const b=S.b,zc=b.z;
@@ -684,12 +688,12 @@ function shootDown(){
  S.charge=0;
 }
 function shootUp(){
- if(S&&S.net==='client'){netEv('su');S.charge=-1;return}
+ if(S&&S.net==='client'){netEv('su',held.cv?'cv':'');S.charge=-1;return}
  if(!S||S.charge<0)return;
  const pw=Math.max(.15,S.charge);S.charge=-1;
  const p=S.ctrl,b=S.b;
- if(canKick(p)){if(S.phase==='restart'&&S.rs&&S.rs.type!=='ko')rsKick(p,'shoot',pw);else shoot(p,pw,userAim(p))}
- else if(S.phase==='play'&&!b.own&&dst(p,b)<(b.z>8||b.vz>0?280:170))S.buf={a:'shoot',p:pw,t:b.z>8||b.vz>0?.9:.45};
+ if(canKick(p)){if(S.phase==='restart'&&S.rs&&S.rs.type!=='ko')rsKick(p,'shoot',pw);else shoot(p,pw,userAim(p),!!held.cv)}
+ else if(S.phase==='play'&&!b.own&&dst(p,b)<(b.z>8||b.vz>0?280:170))S.buf={a:'shoot',p:pw,t:b.z>8||b.vz>0?.9:.45,cv:!!held.cv};
 }
 function control(p,dt=1/60){
  let dx=(held.right?1:0)-(held.left?1:0)+tin.dx,dy=(held.down?1:0)-(held.up?1:0)+tin.dy;
@@ -789,7 +793,15 @@ function icpt(p){
 }
 function slot(p,T){
  const s=T[p.i],b=S.b,bu=p.team===0?b.x/W:1-b.x/W;
- let u=s[0]+(bu-.5)*(T===ATT?.46:.44),v=s[1]+(b.y/H-.5)*(T===ATT?.3:.42);
+ let u,v;
+ if(T===DEF&&p.i>0){
+  /* defending: the back line follows the ball (about a fifth of the pitch behind it) but never lets the deepest attacker get behind it */
+  let dA=1;for(const q of S.ps)if(q.team!==p.team&&!q.gk){const qu=p.team===0?q.x/W:1-q.x/W;if(qu<dA)dA=qu}
+  const L=cl(Math.min(bu-.22,dA-.03),.07,.5);
+  u=p.i<=4?L+(s[0]-.11)*.5:p.i<=7?L+.12+(s[0]-.23)*.5:L+.27+(s[0]-.37)*.5;
+  v=.5+(s[1]-.5)*.86+(b.y/H-.5)*.38;
+  if(p.i<=4&&(s[1]-.5)*(b.y/H-.5)>.02)u+=.025;
+ }else{u=s[0]+(bu-.5)*(T===ATT?.46:.44);v=s[1]+(b.y/H-.5)*(T===ATT?.2:.42)}
  u=cl(u,.05,T===ATT?.9:.72);v=cl(v,.06,.94);
  return {x:p.team===0?u*W:(1-u)*W,y:v*H};
 }
@@ -933,30 +945,38 @@ function ai(p,dt){
  }
  if(att&&S.phase==='play'){
   if(p.run>0){if(dst(p,{x:p.rx,y:p.ry})<25)p.run=0;else{setT(p,p.rx,p.ry,true);return}}
-  if(o&&p.i>=5&&p.rank>=1&&p.rank<=3){const sp=supSpot(p,o,s);setT(p,sp.x,sp.y,dst(p,sp)>70);return}
+  if(o&&p.i>=5&&p.rank>=1&&p.rank<=2){const sp=spreadT(p,...Object.values(supSpot(p,o,s)),o);setT(p,sp.x,sp.y,dst(p,sp)>70);return}
   const ox=(an.x-ownX(p.team))*f/W;
   if(p.i>=8&&ox>.28&&Math.random()<dt*.9){const ln=lastLine(p.team);p.run=rnd(1.2,2);p.rx=cl(ln+f*rnd(50,150),60,W-60);p.ry=cl(s.y+rnd(-110,110),50,H-50);p.rx=(p.rx-oppX(p.team))*f>-40?oppX(p.team)-f*40:p.rx}
   else if(p.i>=5&&p.i<=7&&ox>.25&&Math.random()<dt*.35){p.run=rnd(1,1.6);p.rx=cl(s.x+f*rnd(120,240),60,W-60);p.ry=cl(s.y+rnd(-130,130),50,H-50)}
  }
  let gx=s.x;
  if(att&&p.i>=5){const ahead=p.i>=8?70:-110,mx=an.x+f*ahead;if((mx-gx)*f>0)gx=mx;gx=(gx-oppX(p.team))*f>-50?oppX(p.team)-f*50:gx}
+ if(att&&o){const t=spreadT(p,gx+Math.sin(cl0)*22,s.y+Math.cos(cl0*.8)*28,o);setT(p,t.x,t.y,hyp(t.x-p.x,t.y-p.y)>110);return}
  setT(p,gx+Math.sin(cl0)*22,s.y+Math.cos(cl0*.8)*28,hyp(gx-p.x,s.y-p.y)>110);
+}
+/* attacking: keep apart from teammates and give the ball carrier room, so there is always someone to pass to */
+function spreadT(p,x,y,o){
+ for(let it=0;it<2;it++)for(const q of S.ps){if(q===p||q.team!==p.team||q.gk)continue;
+  const R=q===o?160:125,dx=x-q.x,dy=y-q.y,d=hyp(dx,dy);
+  if(d<R){const k=(R-d)*.8,ux=d>1?dx/d:0,uy=d>1?dy/d:(p.i%2?1:-1);x+=ux*k;y+=uy*k}}
+ return {x:cl(x,40,W-40),y:cl(y,40,H-40)};
 }
 function lastLine(t){let m=null;const f=fdir(t);for(const q of S.ps)if(q.team!==t&&!q.gk){if(m===null||q.x*f>m*f)m=q.x}return m===null?W/2:m}
 function supSpot(p,o,s){
- if(p.sT>0&&p.sO===o){p.sT-=1/60;return {x:p.sx,y:p.sy}}
+ if(p.sT>0&&p.sO===o&&hyp(o.x-p.so.x,o.y-p.so.y)<90){p.sT-=1/60;return {x:p.sx+(o.x-p.so.x),y:p.sy+(o.y-p.so.y)}}
  const f=fdir(p.team);let best=null,bs=-1e9;
- for(let a=0;a<12;a++){const an=a/12*Math.PI*2;for(const r of [150,220,290]){
+ for(let a=0;a<12;a++){const an=a/12*Math.PI*2;for(const r of [200,270,340]){
   const x=o.x+Math.cos(an)*r*f,y=o.y+Math.sin(an)*r;
   if(x<50||x>W-50||y<45||y>H-45)continue;
   let nd=1e9,ln=1e9,mt=1e9;
   for(const q of S.ps){if(q.team!==p.team){nd=Math.min(nd,hyp(q.x-x,q.y-y));ln=Math.min(ln,segD(q.x,q.y,o.x,o.y,x,y))}else if(q!==p&&q!==o){mt=Math.min(mt,hyp(q.x-x,q.y-y))}}
   const fw=(x-o.x)*f;
-  const sc=Math.min(nd,150)/45+Math.min(ln,70)/24+cl(fw,-150,220)/190-hyp(x-s.x,y-s.y)/420-hyp(x-p.x,y-p.y)/380-(mt<95?(95-mt)/30:0);
+  const sc=Math.min(nd,150)/45+Math.min(ln,70)/24+cl(fw,-150,220)/190-hyp(x-s.x,y-s.y)/420-hyp(x-p.x,y-p.y)/380-(mt<130?(130-mt)/28:0)-(segD(o.x,o.y,p.x,p.y,x,y)<140?1.5:0);
   if(sc>bs){bs=sc;best={x,y}}
  }}
  if(!best)best={x:s.x,y:s.y};
- p.sO=o;p.sT=rnd(.45,.75);p.sx=best.x;p.sy=best.y;return best;
+ p.sO=o;p.so={x:o.x,y:o.y};p.sT=rnd(.7,1.1);p.sx=best.x;p.sy=best.y;return best;
 }
 
 /* ---------- physics ---------- */
@@ -1005,6 +1025,7 @@ function ballUpd(dt){
    b.vx=Math.cos(a0+da)*ns;b.vy=Math.sin(a0+da)*ns;
    if(b.z>0&&ns>1){const th=Math.max(.15,d/ns),vw=(8-b.z+.5*G*th*th)/th;b.vz+=(vw-b.vz)*Math.min(1,dt*3)}}
  }
+ if(b.cvT>0&&b.cvk===b.kn){const u=Math.min(dt,b.cvT);b.vx+=b.cvx*u;b.vy+=b.cvy*u;b.cvT-=dt}
  const px=b.x;
  if(b.z>0||b.vz>0){
   b.vz-=G*dt;b.z+=b.vz*dt;const k=Math.exp(-KA*dt);b.vx*=k;b.vy*=k;
@@ -1533,7 +1554,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 33':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 34':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
