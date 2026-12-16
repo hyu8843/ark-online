@@ -1564,7 +1564,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 36':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 37':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1912,14 +1912,18 @@ function makeP(p){
  const legs=[],shins=[],arms=[],elbows=[];
  for(const s of [-1,1]){
   const hip=new T.Group();hip.position.set(0,24,s*2.9);body.add(hip);
-  const th=cyl(2.7,2.1,11.6,Sk);th.position.y=-5.8;hip.add(th);
+  const th=cyl(2.75,2.05,11.6,Sk);th.position.y=-5.8;hip.add(th);
+  const sl=cyl(3.35,3.15,4.6,Sh,12);sl.position.y=-1.9;hip.add(sl);
   const kn=new T.Group();kn.position.y=-11.6;hip.add(kn);
-  const sn=cyl(2.05,1.55,10,So);sn.position.y=-5;kn.add(sn);
+  const sn=cyl(2.0,1.45,10,So);sn.position.y=-5;kn.add(sn);
+  const cv=mesh(new T.SphereGeometry(1.95,8,6),So,false);cv.scale.set(.85,1.45,.95);cv.position.set(-.55,-3.4,0);kn.add(cv);
   const st=cyl(2.15,2.05,1.1,Tr,10);st.position.y=-1.2;st.castShadow=false;kn.add(st);
-  const bt=mesh(new T.BoxGeometry(5.8,2.2,3.3),Bo);bt.position.set(1.3,-10.4,0);kn.add(bt);
+  const bt=mesh(new T.BoxGeometry(3.4,2.4,3.1),Bo);bt.position.set(.15,-10.3,0);kn.add(bt);
+  const toe=mesh(new T.SphereGeometry(1.75,10,6),Bo,false);toe.scale.set(1.55,.72,.92);toe.position.set(2.45,-10.75,0);kn.add(toe);
+  const lc=mesh(new T.BoxGeometry(2.6,.35,3.25),Tr,false);lc.position.set(1.4,-9.75,0);kn.add(lc);
   const so=mesh(new T.BoxGeometry(6.1,.7,3.4),Sole,false);so.position.set(1.3,-11.6,0);kn.add(so);
   legs.push(hip);shins.push(kn);
-  const sh=new T.Group();sh.position.set(0,37.4,s*6.1);body.add(sh);
+  const sh=new T.Group();sh.position.set(0,37.4,s*6.4);body.add(sh);
   const sb=mesh(new T.SphereGeometry(2.3,10,8),J);sh.add(sb);
   const sv=cyl(2.1,1.85,4.6,J);sv.position.y=-2.3;sh.add(sv);
   const cf=cyl(1.9,1.9,.8,Tr);cf.position.y=-4.6;cf.castShadow=false;sh.add(cf);
@@ -1931,8 +1935,8 @@ function makeP(p){
  }
  const shorts=mesh(new T.CylinderGeometry(5.6,6.1,7.2,14),Sh);shorts.scale.set(.7,1,1);shorts.position.y=23;body.add(shorts);
  for(const s of [-1,1]){const st=mesh(new T.BoxGeometry(1.6,7,.4),Tr,false);st.position.set(0,23,s*6);body.add(st)}
- const torso=mesh(new T.CylinderGeometry(6.4,5.3,14.6,16),J);torso.scale.set(.62,1,1);torso.position.y=32.4;body.add(torso);
- const dome=mesh(new T.SphereGeometry(6.4,16,8,0,Math.PI*2,0,Math.PI/2),J);dome.scale.set(.62,.3,1);dome.position.y=39.6;body.add(dome);
+ const torso=mesh(new T.CylinderGeometry(6.75,5.1,14.6,16),J);torso.scale.set(.64,1,1);torso.position.y=32.4;body.add(torso);
+ const dome=mesh(new T.SphereGeometry(6.75,16,8,0,Math.PI*2,0,Math.PI/2),J);dome.scale.set(.64,.3,1);dome.position.y=39.6;body.add(dome);
  const col=mesh(new T.TorusGeometry(1.9,.5,6,14),Tr,false);col.rotation.x=Math.PI/2;col.position.y=41.2;body.add(col);
  const neck=cyl(1.5,1.7,2.8,Sk);neck.position.y=42.2;body.add(neck);
  const head=new T.Group();head.position.y=46.2;body.add(head);
@@ -1951,7 +1955,7 @@ function makeP(p){
  /* phones: knees, elbows and head ride on their parent limb, so each player is ~6 draw calls instead of ~11 */
  if(isTouch){root.updateMatrixWorld(true);for(const [kid,par] of [[shins[0],legs[0]],[shins[1],legs[1]],[elbows[0],arms[0]],[elbows[1],arms[1]],[head,body]])for(const o of kid.children.slice())if(o.isMesh)par.attach(o)}
  bakeP(root,kitMat(p.team));
- return {root,body,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0};
+ return {root,body,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0,ry:null,ln:0};
 }
 function puff(R,x,y,s){const d=R.dust[R.di++%R.dust.length];d.visible=true;d.t=.45;d.position.set(x-W/2,3,y-H/2+s*3);d.scale.set(9,9,1);d.material.opacity=.5}
 function render3D(dt){
@@ -1967,17 +1971,23 @@ function render3D(dt){
  if(S){
   S.ps.forEach((p,i)=>{
    const m=R.pm[i],sp=hyp(p.vx,p.vy),run=Math.min(1,sp/160);
-   m.root.position.set(p.x-W/2,0,p.y-H/2);m.root.rotation.y=Math.atan2(-p.fy,p.fx);
+   m.root.position.set(p.x-W/2,0,p.y-H/2);const ry=Math.atan2(-p.fy,p.fx);
+   /* lean into turns: the faster the facing swings, the more the body tips toward the inside */
+   {let w=0;if(m.ry!==null&&dt>0){w=ry-m.ry;w=Math.atan2(Math.sin(w),Math.cos(w))/dt}m.ry=ry;m.ln+=(cl(-w*.045,-.32,.32)*Math.min(1,sp/120)-m.ln)*Math.min(1,dt*7)}
+   m.root.rotation.y=ry;
    m.sf+=((p.spr&&sp>RUN*.95&&p.sl<=0?1:0)-m.sf)*Math.min(1,dt*6);const f=m.sf;
    m.rn+=(run-m.rn)*Math.min(1,dt*9);const r=m.rn,s0=Math.sin(p.ph),c0=Math.cos(p.ph);
    const A=(.55+.4*f)*r,KF=(1.05+.65*f)*r;
-   m.legs[0].rotation.z=s0*A+.06*r;m.legs[1].rotation.z=-s0*A+.06*r;
-   m.shins[0].rotation.z=-(.1*r+Math.pow(Math.max(0,c0),1.4)*KF+Math.max(0,-s0)*.3*r);
-   m.shins[1].rotation.z=-(.1*r+Math.pow(Math.max(0,-c0),1.4)*KF+Math.max(0,s0)*.3*r);
+   /* moving sideways or backwards (defending, jockeying): the stride turns into side steps */
+   const fr=sp>8?cl((p.vx*p.fx+p.vy*p.fy)/sp,-1,1):1,sr=Math.sqrt(Math.max(0,1-fr*fr)),id=1-r,bt=R.clock*2.3+i*1.7;
+   m.legs[0].rotation.z=s0*A*(.35+.65*Math.abs(fr))+.06*r+.05*id;m.legs[1].rotation.z=-s0*A*(.35+.65*Math.abs(fr))+.06*r+.05*id;
+   m.legs[0].rotation.x=Math.max(0,s0)*A*.55*sr-.03*id;m.legs[1].rotation.x=-Math.max(0,-s0)*A*.55*sr+.03*id;
+   m.shins[0].rotation.z=-(.1*r+Math.pow(Math.max(0,c0),1.4)*KF*(fr<0?.6:1)+Math.max(0,-s0)*.3*r)-.12*id;
+   m.shins[1].rotation.z=-(.1*r+Math.pow(Math.max(0,-c0),1.4)*KF*(fr<0?.6:1)+Math.max(0,s0)*.3*r)-.12*id;
    const AA=(.5+.45*f)*r;m.arms[0].rotation.z=-s0*AA;m.arms[1].rotation.z=s0*AA;
-   m.arms[0].rotation.x=.14+.12*f*r;m.arms[1].rotation.x=-.14-.12*f*r;
+   m.arms[0].rotation.x=.14+.12*f*r+.06*id+Math.sin(bt)*.03*id;m.arms[1].rotation.x=-.14-.12*f*r-.06*id-Math.sin(bt)*.03*id;
    const eb=.25+.85*r+.35*f;m.elbows[0].rotation.z=eb+Math.max(0,-s0)*.25*r;m.elbows[1].rotation.z=eb+Math.max(0,s0)*.25*r;
-   m.body.rotation.set(s0*.05*r,0,-(.08+.24*f)*r-(p.tkT>0?.35:0));m.body.position.y=Math.abs(s0)*(1.3+1.2*f)*r-.4*r;
+   m.body.rotation.set(s0*.05*r+m.ln,0,-(.08+.24*f)*r*(fr<0?-.4:1)-(p.tkT>0?.35:0)-.04*id);m.body.position.y=Math.abs(s0)*(1.3+1.2*f)*r-.4*r+(Math.sin(bt)*.22-.5)*id;
    m.head.position.x=1.2*f;m.head.rotation.z=(.08+.2*f)*r;
    if(p.kT>0&&p.sl<=0){
     const u=1-p.kT/.32;let a,kn;
