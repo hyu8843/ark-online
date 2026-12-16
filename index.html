@@ -55,6 +55,9 @@ header p{margin:0;color:var(--mut);font-size:15px}
 .sb strong{font:900 18px/1 'Noto Sans KR',sans-serif;min-width:12px;text-align:center;font-variant-numeric:tabular-nums}
 .chip{width:12px;height:12px;border-radius:3px;display:inline-block}
 .chip.h{background:var(--home)}.chip.a{background:var(--away)}
+.em{display:inline-block;vertical-align:middle;background:center/contain no-repeat;width:20px;height:20px;flex:none}.em.h{background-image:url(img/emb0.png)}.em.a{background-image:url(img/emb1.png)}
+.vs .em{width:46px;height:46px;margin-right:6px}.lcol h3 .em{width:26px;height:26px;margin-right:4px}.final .em{width:34px;height:34px}.sb .em{width:18px;height:18px;margin:0 3px}
+@media (max-width:640px){.sb .em{display:none}}
 #clk{font-style:normal;display:flex;align-items:center;gap:6px;background:rgba(13,17,22,.78);color:#dfe5ea;font-size:13px;padding:0 10px;font-variant-numeric:tabular-nums}
 #clk small{font-size:11px;color:var(--mut);font-weight:700}
 .tools{position:absolute;right:8px;top:0;display:flex;gap:6px;pointer-events:auto}
@@ -170,7 +173,7 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
   <canvas id="gl" aria-label="3D 축구 경기장"></canvas>
   <canvas id="cv" aria-hidden="true"></canvas>
   <div id="hud">
-    <div class="sb" role="status" aria-label="점수"><span class="tc"><i class="kc h"></i>2특작</span><span class="sc"><strong id="s0">0</strong><i></i><strong id="s1">0</strong></span><span class="tc">정보학교<i class="kc a"></i></span><em id="clk"><small>전반</small>00:00</em></div>
+    <div class="sb" role="status" aria-label="점수"><span class="tc"><i class="kc h"></i><i class="em h"></i>2특작</span><span class="sc"><strong id="s0">0</strong><i></i><strong id="s1">0</strong></span><span class="tc">정보학교<i class="em a"></i><i class="kc a"></i></span><em id="clk"><small>전반</small>00:00</em></div>
     <div class="tools"><button id="fsb" type="button">전체 화면</button><button id="camb" type="button">시점</button><button id="snd" type="button">소리 켬</button><button id="pz" type="button">일시정지</button></div>
   </div>
   <div id="fst" class="hide" role="dialog" aria-label="전체 화면"><div class="panel"><p id="fst-t">주소창 없이 크게 보려면 전체 화면으로 바꿔 주세요</p><p class="tiny" id="fst-s">경기는 잠시 멈춰 있어요.</p><div class="btnrow"><button class="big" id="fst-go" type="button">전체 화면</button><button class="big alt" id="fst-no" type="button">이대로 하기</button></div></div></div>
@@ -193,7 +196,7 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
     <div class="panel menu">
       <div class="mtop">
         <div class="logo">아크 <span>온라인</span></div>
-        <div class="vs"><span class="tm"><i class="chip h"></i>2 특수작전대</span><b>VS</b><span class="tm"><i class="chip a"></i>정보학교</span></div>
+        <div class="vs"><span class="tm"><i class="em h"></i>2 특수작전대</span><b>VS</b><span class="tm"><i class="em a"></i>정보학교</span></div>
       </div>
       <div class="two"><label>내 선수 이름<input id="o-name" maxlength="8" autocomplete="off"></label><label>등번호<input id="o-num" type="number" min="1" max="99" inputmode="numeric"></label></div>
       <div class="opts">
@@ -216,8 +219,8 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
       <div class="mtop"><div class="logo">아크 <span>온라인</span></div><p class="lbs" id="lb-st" role="status">연결하는 중이에요</p></div>
       <p class="tiny" id="lb-host"></p>
       <div class="lbt">
-        <div class="lcol"><h3><i class="chip h"></i>2 특수작전대</h3><div id="lb-0" class="slots"></div></div>
-        <div class="lcol"><h3><i class="chip a"></i>정보학교</h3><div id="lb-1" class="slots"></div></div>
+        <div class="lcol"><h3><i class="em h"></i>2 특수작전대</h3><div id="lb-0" class="slots"></div></div>
+        <div class="lcol"><h3><i class="em a"></i>정보학교</h3><div id="lb-1" class="slots"></div></div>
       </div>
       <p class="tiny" id="lb-note"></p>
       <div class="btnrow"><button class="big" id="lb-go" type="button">경기 시작</button><button class="big alt" id="lb-out" type="button">나가기</button></div>
@@ -1204,13 +1207,18 @@ function areaPath(c,left){
  if(left){c.moveTo(sx+Math.cos(-a)*CC,gy+Math.sin(-a)*CC);c.arc(sx,gy,CC,-a,a)}
  else{c.moveTo(sx+Math.cos(Math.PI-a)*CC,gy+Math.sin(Math.PI-a)*CC);c.arc(sx,gy,CC,Math.PI-a,Math.PI+a)}
 }
+/* artwork made with Higgsfield: kit fabrics, sand pitch, ad boards (team crests are used by the menu and score bar through CSS) */
+const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
+const imgOK=n=>{const i=IMG[n];return !!(i&&i.complete&&i.naturalWidth)};
 function drawCourt(c){
  c.fillStyle='#bba680';c.fillRect(-60,-46,W+120,H+92);
  let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
- for(let x=-60;x<W+60;x+=W/18){const i=Math.round((x+60)/(W/18));c.fillStyle=i%2?'#cfbb98':'#c9b591';c.fillRect(x,-46,W/18+.5,H+92)}
+ const pat=imgOK('pitch')&&c.createPattern?c.createPattern(IMG.pitch,'repeat'):null;
+ if(pat){try{pat.setTransform&&pat.setTransform(new DOMMatrix().scale(.55))}catch(e){}c.fillStyle=pat;c.fillRect(-60,-46,W+120,H+92)}
+ for(let x=-60;x<W+60;x+=W/18){const i=Math.round((x+60)/(W/18));if(pat){if(i%2){c.fillStyle='rgba(255,240,205,.10)';c.fillRect(x,-46,W/18+.5,H+92)}}else{c.fillStyle=i%2?'#cfbb98':'#c9b591';c.fillRect(x,-46,W/18+.5,H+92)}}
  c.lineWidth=1.4;for(let k=0;k<260;k++){const y=-46+rn()*(H+92),x=-60+rn()*(W+120),l=40+rn()*120;c.strokeStyle=`rgba(150,110,60,${.05+rn()*.06})`;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+l/2,y-4-rn()*5,x+l,y);c.stroke()}
  for(let k=0;k<700;k++){c.fillStyle=`rgba(${95+rn()*40|0},${75+rn()*30|0},${50+rn()*20|0},${.35+rn()*.35})`;c.beginPath();c.arc(-60+rn()*(W+120),-46+rn()*(H+92),.8+rn()*2.2,0,Math.PI*2);c.fill()}
- for(let k=0;k<9000;k++){c.fillStyle=rn()<.5?`rgba(120,80,35,${.06+rn()*.08})`:`rgba(255,236,190,${.05+rn()*.07})`;c.fillRect(-60+rn()*(W+120),-46+rn()*(H+92),1.2+rn()*2.2,1)}
+ for(let k=0;k<(pat?0:9000);k++){c.fillStyle=rn()<.5?`rgba(120,80,35,${.06+rn()*.08})`:`rgba(255,236,190,${.05+rn()*.07})`;c.fillRect(-60+rn()*(W+120),-46+rn()*(H+92),1.2+rn()*2.2,1)}
  const vg=c.createLinearGradient?c.createLinearGradient(0,-46,0,H+46):null;if(vg){vg.addColorStop(0,'rgba(0,0,0,.10)');vg.addColorStop(.5,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.10)');c.fillStyle=vg;c.fillRect(-60,-46,W+120,H+92)}
  c.fillStyle='rgba(120,95,60,.22)';c.fillRect(-60,-46,W+120,40);c.fillRect(-60,H+6,W+120,40);c.fillRect(-60,-6,54,H+12);c.fillRect(W+6,-6,54,H+12);
   c.strokeStyle='rgba(246,248,244,.92)';c.lineWidth=3.4;
@@ -1347,7 +1355,7 @@ function endGame(){
  const bar=(l,x,y,v)=>`<div class="bar"><b>${x}</b><div aria-label="${l}"><i style="width:${v}%"></i></div><b>${y}</b></div>`;
  const shT=S.st.sh[0]+S.st.sh[1]||1;
  $('endp').innerHTML=`<h2>경기 종료</h2>
- <div class="final"><i class="chip h"></i>${a}<span>:</span>${b}<i class="chip a"></i></div>
+ <div class="final"><i class="em h"></i>${a}<span>:</span>${b}<i class="em a"></i></div>
  <p class="res">${res}</p>
  <div class="bars"><p class="sub" style="margin:0">슈팅</p>${bar('슈팅',rows[0][1],rows[0][2],S.st.sh[0]/shT*100)}<p class="sub" style="margin:0">점유율</p>${bar('점유율',rows[1][1],rows[1][2],p0)}</div>
  ${S.log.length?`<ul class="goals">${S.log.map(g=>`<li>${g.m}' ${esc(g.who)} (${TEAMS[g.team].short})</li>`).join('')}</ul>`:'<p class="sub">골이 없었어요.</p>'}
@@ -1556,7 +1564,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 35':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 36':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1794,6 +1802,7 @@ function init3D(){
  sc.add(sun);sc.add(sun.target);
  const cw=isTouch?2048:3072,ch=Math.round(cw*(H+92)/(W+120));
  const ct=tex(cw,ch,g=>{g.setTransform(cw/(W+120),0,0,ch/(H+92),60*cw/(W+120),46*ch/(H+92));drawCourt(g)});
+ if(!imgOK('pitch'))IMG.pitch.addEventListener('load',()=>{ct.redraw();ct.needsUpdate=true});
  ct.anisotropy=rd.capabilities.getMaxAnisotropy();
  const court=new T.Mesh(new T.PlaneGeometry(W+120,H+92),new T.MeshLambertMaterial({map:ct}));
  court.rotation.x=-Math.PI/2;court.receiveShadow=true;sc.add(court);
@@ -1817,10 +1826,17 @@ function init3D(){
   {const pa=bg.attributes.position,w=[];for(let k=0;k<pa.count;k++){const u=pa.getX(k)/GW+.5,v=pa.getY(k)/GH+.5;w.push(Math.sin(Math.PI*u)*Math.sin(Math.PI*v))}nets[side]={geo:bg,w,o,last:0}}
   const top=new T.Mesh(new T.PlaneGeometry(GD,GW),netM(GD/12,GW/12));top.rotation.x=-Math.PI/2;top.position.set(o*GD/2,GH,0);g.add(top);
  }
- const ads=[['#5b4a30','#f1e4c8','ARC ONLINE'],['#4a3d28','#f0c27a','11v11 DESERT CUP'],['#5b4a30','#f1e4c8','아크 온라인 리그'],['#4a3d28','#e8d39a','SAND ARENA']];
- const adT=tex(1024,64,(g,w,h)=>{ads.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,h);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(i*256,h-5,256,2);g.fillStyle=it[1];g.font='900 22px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(it[2],i*256+128,h/2+2)})});
+ const ads=[['#5b4a30','#f1e4c8','ARC ONLINE','ad0','emb0'],['#4a3d28','#f0c27a','11v11 DESERT CUP','ad1','emb1'],['#5b4a30','#f1e4c8','아크 온라인 리그','ad0','emb0'],['#4a3d28','#e8d39a','SAND ARENA','ad1','emb1']];
+ const AS=isTouch?1:2;
+ const adT=tex(1024*AS,64*AS,(g,w,h)=>{g.setTransform(AS,0,0,AS,0,0);ads.forEach((it,i)=>{const x0=i*256,art=imgOK(it[3]);g.fillStyle=it[0];g.fillRect(x0,0,256,64);
+  if(art){g.drawImage(IMG[it[3]],x0,0,256,64);g.fillStyle='rgba(20,14,6,.38)';g.fillRect(x0,0,256,64)}
+  let tx=x0+128;if(imgOK(it[4])){g.drawImage(IMG[it[4]],x0+8,6,52,52);tx=x0+150}
+  g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x0,59,256,2);g.fillStyle=art?'#fff8ea':it[1];g.font='900 22px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  if(art){g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=4}g.fillText(it[2],tx,34,art&&tx>x0+128?180:240);g.shadowBlur=0})});
+ const adC=[],adL=()=>{adT.redraw();adT.needsUpdate=true;for(const t of adC)t.needsUpdate=true};
+ for(const n of ['ad0','ad1','emb0','emb1'])if(!imgOK(n))IMG[n].addEventListener('load',adL);
  const dk=new T.MeshLambertMaterial({color:0x6e5a3a});
- const board=(len,x,z,ry)=>{const m=new T.MeshBasicMaterial({map:cloneT(adT,len/520,1)});const b=new T.Mesh(new T.BoxGeometry(len,16,3),[dk,dk,dk,dk,m,m]);b.position.set(x,8,z);b.rotation.y=ry;b.castShadow=true;sc.add(b)};
+ const board=(len,x,z,ry)=>{const at=cloneT(adT,len/520,1);adC.push(at);const m=new T.MeshBasicMaterial({map:at});const b=new T.Mesh(new T.BoxGeometry(len,16,3),[dk,dk,dk,dk,m,m]);b.position.set(x,8,z);b.rotation.y=ry;b.castShadow=true;sc.add(b)};
  board(W+100,0,-(H/2+42),0);board(W+100,0,H/2+42,0);board(H+80,-(W/2+52),0,Math.PI/2);board(H+80,W/2+52,0,Math.PI/2);
  const cols=['#2b3440','#d7dbe0','#1c2230','#7e1d26','#3a3f47','#e9ecef','#20262e','#5a6470','#97202b','#cfd4da'];
  const crowd=tex(512,256,(g,w,h)=>{g.fillStyle='#7a5b36';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){g.fillStyle='#634829';g.fillRect(0,y+11,w,4);for(let x=4+((y/16)%2)*5;x<w;x+=10){g.fillStyle=cols[Math.random()*cols.length|0];g.fillRect(x-3.5,y+5,7,6);g.fillStyle=['#f1c9a5','#c68a62','#8d5a3b','#2a1d14'][Math.random()*4|0];g.beginPath();g.arc(x,y+3,2.8,0,Math.PI*2);g.fill()}}});
@@ -1861,24 +1877,35 @@ function init3D(){
  return {v1:new T.Vector3(),v2:new T.Vector3(),pr:Math.min(devicePixelRatio||1,isTouch?1.25:2),lq:0,ft:0,fs:0,T,rd,sc,cam,sun,pg,ball,ring,mark,prr,pm:[],game:null,w:0,h:0,ct:{x:0,z:0},ch:300,cd:600,lb:{x:W/2,y:H/2},clock:0,bsh,dust,di:0,trail,th:[],nets,crowd:crowdT,cf:{geo:cgeo,pts:cpts,v:[],on:false}};
 }
 let VMAT=null;
-function bakeG(g){
+function bakeG(g,mat){
  const T=THREE,ms=g.children.filter(c=>c.isMesh&&c.material&&!c.material.transparent&&!c.material.map&&c.material.color);
  if(!ms.length)return;
  let n=0;const parts=[];
- for(const m of ms){m.updateMatrix();const gm=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();gm.applyMatrix4(m.matrix);parts.push([gm,m.material.color]);n+=gm.attributes.position.count;g.remove(m);m.geometry.dispose()}
- const P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
- for(const [gm,c] of parts){const pa=gm.attributes.position.array,na=gm.attributes.normal.array;P.set(pa,o*3);Nn.set(na,o*3);const k=gm.attributes.position.count;for(let i=0;i<k;i++){C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b}o+=k;gm.dispose()}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(Nn,3));geo.setAttribute('color',new T.BufferAttribute(C,3));
- if(!VMAT)VMAT=new T.MeshPhongMaterial({vertexColors:true,shininess:16,specular:0x1c1c1c});
- const mm=new T.Mesh(geo,VMAT);mm.castShadow=!isTouch&&!(R3&&R3.lq);mm.name='bk';g.add(mm);
+ for(const m of ms){m.updateMatrix();const gm=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();gm.applyMatrix4(m.matrix);parts.push([gm,m.material.color,!!m.material.userData.kit]);n+=gm.attributes.position.count;g.remove(m);m.geometry.dispose()}
+ const P=new Float32Array(n*3),Nn=new Float32Array(n*3),C=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
+ for(const [gm,c,kt] of parts){const pa=gm.attributes.position.array,na=gm.attributes.normal.array,ua=gm.attributes.uv&&gm.attributes.uv.array;P.set(pa,o*3);Nn.set(na,o*3);const k=gm.attributes.position.count;
+  for(let i=0;i<k;i++){C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b;if(kt&&ua){U[(o+i)*2]=ua[i*2];U[(o+i)*2+1]=.14+ua[i*2+1]*.6*.86}else{U[(o+i)*2]=.5;U[(o+i)*2+1]=.05}}o+=k;gm.dispose()}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(Nn,3));geo.setAttribute('color',new T.BufferAttribute(C,3));geo.setAttribute('uv',new T.BufferAttribute(U,2));
+ if(!VMAT){VMAT=new T.MeshPhongMaterial({vertexColors:true,shininess:16,specular:0x1c1c1c});VMAT.userData.keep=1}
+ const mm=new T.Mesh(geo,mat||VMAT);mm.castShadow=!isTouch&&!(R3&&R3.lq);mm.name='bk';g.add(mm);
 }
-function bakeP(root){const gs=[];root.traverse(o=>{if(o.isGroup)gs.push(o)});for(const g of gs)bakeG(g)}
+function bakeP(root,mat){const gs=[];root.traverse(o=>{if(o.isGroup)gs.push(o)});for(const g of gs)bakeG(g,mat)}
+/* one material per team: the kit fabric (made with Higgsfield) fills the top of a small atlas, a white strip at the bottom serves every plain-coloured part,
+   so a player still merges into a few meshes and the phone draw-call budget stays the same */
+const KMAT=[];
+function kitMat(t){
+ if(KMAT[t])return KMAT[t];
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=TEAMS[t].c;g.fillRect(0,0,256,224);g.fillStyle='#fff';g.fillRect(0,224,256,32);
+ const tx=new THREE.CanvasTexture(c);const im=new Image();im.onload=()=>{g.drawImage(im,0,0,256,224);tx.needsUpdate=true};im.src='img/kit'+t+'.jpg';
+ const m=new THREE.MeshPhongMaterial({vertexColors:true,map:tx,shininess:16,specular:0x1c1c1c});m.userData.keep=1;KMAT[t]=m;return m;
+}
 function makeP(p){
  const T=THREE,tm=TEAMS[p.team],kit=KIT[p.team];
  const L=c=>new T.MeshLambertMaterial({color:c});
  const P=(c,sh)=>new T.MeshPhongMaterial({color:c,shininess:sh||14,specular:0x1c1c1c});
  const trim=p.gk?0x111111:kit.sh;
- const J=P(p.gk?tm.gk:tm.c,12),Tr=P(trim,14),Sh=P(p.gk?0x1d1d1d:kit.sh,20),Sk=L(SKIN[(p.i*5+p.team*2)%6]),So=L(p.gk?0x1d1d1d:kit.so),Bo=P(0x121212,70),Sole=L(0xf0f0f0),Hr=L(p.hair),Ey=L(0x1a1a1a),Gl=P(0xf4f4f4,30);
+ const J=P(p.gk?tm.gk:0xffffff,12),Tr=P(trim,14),Sh=P(p.gk?0x1d1d1d:p.team===0?0x9a8a6a:kit.sh,20),Sk=L(SKIN[(p.i*5+p.team*2)%6]),So=L(p.gk?0x1d1d1d:kit.so),Bo=P(0x121212,70),Sole=L(0xf0f0f0),Hr=L(p.hair),Ey=L(0x1a1a1a),Gl=P(0xf4f4f4,30);
+ if(!p.gk){J.userData.kit=1;if(p.team===0)Sh.userData.kit=1}
  const mesh=(geo,m,sh=true)=>{const o=new T.Mesh(geo,m);o.castShadow=sh&&!isTouch;return o};
  const cyl=(a,b,h,m,seg)=>mesh(new T.CylinderGeometry(a,b,h,seg||10),m);
  const root=new T.Group(),body=new T.Group();root.add(body);
@@ -1923,7 +1950,7 @@ function makeP(p){
  const sd=new T.Mesh(new T.CircleGeometry(7.5,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:isTouch?.36:.24,depthWrite:false}));sd.rotation.x=-Math.PI/2;sd.position.y=.5;root.add(sd);
  /* phones: knees, elbows and head ride on their parent limb, so each player is ~6 draw calls instead of ~11 */
  if(isTouch){root.updateMatrixWorld(true);for(const [kid,par] of [[shins[0],legs[0]],[shins[1],legs[1]],[elbows[0],arms[0]],[elbows[1],arms[1]],[head,body]])for(const o of kid.children.slice())if(o.isMesh)par.attach(o)}
- bakeP(root);
+ bakeP(root,kitMat(p.team));
  return {root,body,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0};
 }
 function puff(R,x,y,s){const d=R.dust[R.di++%R.dust.length];d.visible=true;d.t=.45;d.position.set(x-W/2,3,y-H/2+s*3);d.scale.set(9,9,1);d.material.opacity=.5}
@@ -1932,7 +1959,7 @@ function render3D(dt){
  if(R.w!==CW||R.h!==CH){R.rd.setSize(CW,CH,false);R.cam.aspect=CW/CH;R.cam.updateProjectionMatrix();R.w=CW;R.h=CH}
  R.clock+=dt;
  if(S&&R.game!==S){
-  for(const m of R.pm){R.pg.remove(m.root);m.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==VMAT){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
+  for(const m of R.pm){R.pg.remove(m.root);m.root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!o.material.userData.keep){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
   R.pm=S.ps.map(p=>{const m=makeP(p);R.pg.add(m.root);if(R.lq)m.sd.material.opacity=.36;return m});R.game=S;
  }
  R.pg.visible=!!S;R.ring.visible=false;R.mark.visible=false;
