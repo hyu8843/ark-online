@@ -1438,7 +1438,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 28':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 29':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1936,10 +1936,20 @@ function frame(ts){
  if(S&&S.net==='client'){clientStep(dt);acc=0}
  else{
   if(S&&S.net==='host')netHostIn();
-  acc+=dt*TEMPO;while(acc>=1/60){step(1/60);acc-=1/60}
+  acc+=dt*TEMPO;while(acc>=1/60){simSave();step(1/60);acc-=1/60}
   if(S&&S.net==='host')netHostOut();
  }
- render(dt);hud();perfAdapt(dt);requestAnimationFrame(frame);
+ /* the game steps about 49 times a second but the screen draws 60~120 times: draw in-between positions so nothing stops and jumps */
+ const bl=S&&S.net!=='client'?simBlend(acc*60):null;
+ render(dt);if(bl)simRestore(bl);hud();perfAdapt(dt);requestAnimationFrame(frame);
+}
+function simSave(){if(!S)return;for(const p of S.ps){p.qx=p.x;p.qy=p.y}const b=S.b;b.qx=b.x;b.qy=b.y;b.qz=b.z}
+function simBlend(u){
+ u=cl(u,0,1);const sv=[],L=(o,z)=>{if(o.qx===undefined||Math.abs(o.x-o.qx)+Math.abs(o.y-o.qy)>150)return;
+  sv.push(o,o.x,o.y,o.z);o.x=o.qx+(o.x-o.qx)*u;o.y=o.qy+(o.y-o.qy)*u;if(z)o.z=o.qz+(o.z-o.qz)*u};
+ for(const p of S.ps)L(p,false);L(S.b,true);return sv;
+}
+function simRestore(sv){for(let i=0;i<sv.length;i+=4){const o=sv[i];o.x=sv[i+1];o.y=sv[i+2];if(sv[i+3]!==undefined)o.z=sv[i+3]}
 }
 function perfAdapt(dt){
  const R=R3;if(!R||!S||S.paused||document.hidden)return;
