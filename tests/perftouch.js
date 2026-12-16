@@ -1,0 +1,2 @@
+const fs=require('fs');let src=fs.readFileSync('r3touch.js','utf8').replace('toggleCam};}','toggleCam,perfAdapt,get S2(){return S}};}');const setup=src.split("const t=ctx.__t;")[0];
+eval(setup+`const t=ctx.__t;t.render(.016);t.newGame();for(let i=0;i<60*14;i++){t.step(1/60);t.render(1/20);t.perfAdapt(1/20)}const R=t.R3;let sh=0;R.pg.traverse(o=>{if(o.isMesh&&o.castShadow)sh++});console.log('lq',R.lq,'pr',R.pr,'sun shadow',R.sun.castShadow,'casters',sh);t.newGame();t.render(.016);sh=0;R.pg.traverse(o=>{if(o.isMesh&&o.castShadow)sh++});console.log('new game casters',sh);`)
