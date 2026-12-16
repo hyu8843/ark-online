@@ -445,15 +445,15 @@ function passRisk(p,q,vend){
  }
  return m;
 }
-function pickTarget(p,dx,dy,thru,minC=.45,want=0){
+function pickTarget(p,dx,dy,thru,minC=.45,want=0,mx=1e9){
  const f=fdir(p.team),has=hyp(dx,dy)>.2;
  let ax=has?dx:p.fx,ay=has?dy:p.fy;const al=hyp(ax,ay)||1;ax/=al;ay/=al;
  let best=null,bs=-1e9;
  for(const q of S.ps){
   if(q.team!==p.team||q===p)continue;
-  const tx=q.x-p.x,ty=q.y-p.y,d=hyp(tx,ty);if(d<24)continue;
+  const tx=q.x-p.x,ty=q.y-p.y,d=hyp(tx,ty);if(d<24||d>mx)continue;
   const c=(tx*ax+ty*ay)/d;if(c<minC)continue;
-  const ln=lane(p,q);let s=c*3-d/600+Math.min(ln,80)/40-(ln<26?1.6:0);
+  const ln=lane(p,q);let s=c*3-d/(mx<1e8?320:600)+Math.min(ln,80)/40-(ln<26?1.6:0);
   if(q.gk)s-=1.6;
   if(thru)s+=((q.x-p.x)*f)/300;
   if(want)s-=Math.abs(d-want)/130;
@@ -507,18 +507,20 @@ function crossPick(p){
   if(s>bs){bs=s;best=q}}
  return best;
 }
+/* how far a pass can look for a mate: a tap reaches ~300, a full gauge the whole half */
+function passReach(type,pw){if(pw<0)return 1e9;return (type==='lob'?360:type==='thru'?300:260)+cl(pw,0,1)*(type==='lob'?900:820)}
 function passPick(p,type='pass',pw=-1){
  if(type==='lob'&&crossWide(p)){const c=crossPick(p);if(c)return c}
- const {dx,dy}=S.in||{dx:0,dy:0},th=type==='thru',want=pw>.15&&!th?pwDist(type,pw):0;
- let q=pickTarget(p,dx,dy,th,.45,want);
- if(!q)q=hyp(dx,dy)<.2?pickTarget(p,0,0,th,-1,want):pickTarget(p,dx,dy,th,.05,want);
+ const {dx,dy}=S.in||{dx:0,dy:0},th=type==='thru',want=pw>.15&&!th?pwDist(type,pw):0,mx=passReach(type,pw);
+ let q=pickTarget(p,dx,dy,th,.45,want,mx);
+ if(!q)q=hyp(dx,dy)<.2?pickTarget(p,0,0,th,-1,want,mx):pickTarget(p,dx,dy,th,.05,want,mx);
  const o=S.pt;
- if(o&&q&&o!==q&&o.team===p.team&&o!==p&&(!want||Math.abs(dst(p,o)-want)<200)){const has=hyp(dx,dy)>.2,ax=has?dx:p.fx,ay=has?dy:p.fy,al=hyp(ax,ay)||1,tx=o.x-p.x,ty=o.y-p.y,d=hyp(tx,ty)||1;if((tx*ax+ty*ay)/(d*al)>.82)q=o}
+ if(o&&q&&o!==q&&o.team===p.team&&o!==p&&dst(p,o)<=mx&&(!want||Math.abs(dst(p,o)-want)<200)){const has=hyp(dx,dy)>.2,ax=has?dx:p.fx,ay=has?dy:p.fy,al=hyp(ax,ay)||1,tx=o.x-p.x,ty=o.y-p.y,d=hyp(tx,ty)||1;if((tx*ax+ty*ay)/(d*al)>.82)q=o}
  return q;
 }
 function userPass(p,type,pw=-1){
  if(S.phase==='restart'&&S.rs&&S.rs.type!=='ko'&&S.rs.tk===p){rsKick(p,type,pw<0?.35:pw);return}
- if(S.b.own===p){const q=pw>=0&&S.pt&&S.pt.team===p.team&&S.pt!==p?S.pt:passPick(p,type,pw);const {dx,dy}=S.in||{dx:0,dy:0};passTo(p,q,type,dx,dy,pw);return}
+ if(S.b.own===p){const q=pw>=0&&S.pt&&S.pt.team===p.team&&S.pt!==p&&dst(p,S.pt)<=passReach(type,pw)?S.pt:passPick(p,type,pw);const {dx,dy}=S.in||{dx:0,dy:0};passTo(p,q,type,dx,dy,pw);return}
  const {dx,dy}=S.in||{dx:0,dy:0};
  let q=pickTarget(p,dx,dy,type==='thru');
  if(!q&&hyp(dx,dy)<.2)q=pickTarget(p,0,0,type==='thru',-1);
@@ -536,12 +538,12 @@ function shoot(p,pow,aimY,curl){
  aimY+=(Math.random()+Math.random()-1)*err;
  /* curl (Z+D): start the ball outside the post on the aimed side and bend it back in, a little slower than a plain shot */
  let ca=0,cs=0,cT=0;
- if(curl){cs=aimY<H/2?-1:1;const sp0=(460+760*pow+Math.min(160,d*.25))*.84;cT=d/(sp0*.93);ca=45+d*.07;aimY+=cs*ca}
- const sp=(460+760*pow+Math.min(160,d*.25))*(curl?.84:1),a=Math.atan2(aimY-b.y,gx-b.x);
+ if(curl){cs=aimY<H/2?-1:1;const sp0=(260+960*pow+Math.min(160,d*.25)*cl(pow*2.5,0,1))*.84;cT=d/(sp0*.93);ca=45+d*.07;aimY+=cs*ca}
+ const sp=(260+960*pow+Math.min(160,d*.25)*cl(pow*2.5,0,1))*(curl?.84:1),a=Math.atan2(aimY-b.y,gx-b.x);
  b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;
- {const t=Math.max(.12,d/(sp*.95)),ht=cl(4+pow*30+rnd(-4,9)+(pow>.9?(pow-.9)*420:0)+Math.min(12,d/40),3,GH+40);b.vz=(ht+.5*G*t*t)/t;}b.z=1;b.tgt=null;
+ {const t=Math.min(Math.max(.12,d/(sp*.95)),pow<.2?.25:.45+pow*1.4),ht=cl(4+pow*30+rnd(-4,9)+(pow>.9?(pow-.9)*420:0)+Math.min(12,d/40),3,GH+40);b.vz=(ht+.5*G*t*t)/t;}b.z=1;b.tgt=null;
  S.st.sh[p.team]++;
- afterKick(p);b.shot=true;
+ afterKick(p);b.shot=true;b.sk=pow<.3?K*(1.3-pow*3.2):K*.35;
  if(curl){const nx=-Math.sin(a),ny=Math.cos(a),k=-cs*Math.sign(ny||1)*2*ca/(cT*cT);b.cvx=nx*k;b.cvy=ny*k;b.cvT=cT;b.cvk=b.kn}
 }
 function take(p){
@@ -690,7 +692,7 @@ function shootDown(){
 function shootUp(){
  if(S&&S.net==='client'){netEv('su',held.cv?'cv':'');S.charge=-1;return}
  if(!S||S.charge<0)return;
- const pw=Math.max(.15,S.charge);S.charge=-1;
+ const pw=Math.max(.04,S.charge);S.charge=-1;
  const p=S.ctrl,b=S.b;
  if(canKick(p)){if(S.phase==='restart'&&S.rs&&S.rs.type!=='ko')rsKick(p,'shoot',pw);else shoot(p,pw,userAim(p),!!held.cv)}
  else if(S.phase==='play'&&!b.own&&dst(p,b)<(b.z>8||b.vz>0?280:170))S.buf={a:'shoot',p:pw,t:b.z>8||b.vz>0?.9:.45,cv:!!held.cv};
@@ -721,7 +723,7 @@ function control(p,dt=1/60){
   const ip=b.ap===1?apPt():icpt(p),ax=ip.x-p.x,ay=ip.y-p.y,al=hyp(ax,ay);
   if(al>6){const sp=Math.min(SPR*1.08,al*7);p.fx=ax/al;p.fy=ay/al;p.dvx=ax/al*sp;p.dvy=ay/al*sp;p.spr=sp>RUN;S.pt=null;return}
  }
- S.pt=b.own===p&&S.phase==='play'?passPick(p,S.pc?S.pc.a:'pass',S.pc?S.pc.v:-1):null;
+ S.pt=b.own===p&&S.phase==='play'?passPick(p,S.pc?S.pc.a:'pass',S.pc?S.pc.v:0):null;
  if(p.gk&&b.own===p&&S.phase==='play'){
   if(hyp(dx,dy)>.2){const m=hyp(dx,dy);p.fx=dx/m;p.fy=dy/m}
   p.dvx=p.dvy=0;p.spr=false;p.hold+=dt;
@@ -1031,7 +1033,7 @@ function ballUpd(dt){
   b.vz-=G*dt;b.z+=b.vz*dt;const k=Math.exp(-KA*dt);b.vx*=k;b.vy*=k;
   if(b.z<=0){b.z=0;if(b.vz<-70){b.vz=-b.vz*.45;b.vx*=.82;b.vy*=.82}else b.vz=0}
  }else{
-  const k=Math.exp(-(b.shot?K*.35:K)*dt);b.vx*=k;b.vy*=k;if(hyp(b.vx,b.vy)<12)b.vx=b.vy=0;
+  const k=Math.exp(-(b.shot?(b.sk||K*.35):K)*dt);b.vx*=k;b.vy*=k;if(hyp(b.vx,b.vy)<12)b.vx=b.vy=0;
  }
  b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=hyp(b.vx,b.vy)*dt*.15;
  for(const sx of [0,W])for(const sy of [H/2-GW/2,H/2+GW/2]){
@@ -1554,7 +1556,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 34':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 35':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1753,7 +1755,7 @@ function clientStep(dt){
  b.vx=fin(B[3]);b.vy=fin(B[4]);b.vz=fin(B[5]);b.shot=!!B[8];b.ap=B[9]===1||B[9]===2?B[9]:0;
  if(S.charge>=0)S.charge=Math.min(1,S.charge+dt*TEMPO*1.05);
  if(S.pc){if(!canKick(S.ctrl))S.pc=null;else S.pc.v=Math.min(1,S.pc.v+dt*TEMPO*1.4)}
- S.pt=b.own===S.ctrl&&S.phase==='play'?passPick(S.ctrl,S.pc?S.pc.a:'pass',S.pc?S.pc.v:-1):null;
+ S.pt=b.own===S.ctrl&&S.phase==='play'?passPick(S.ctrl,S.pc?S.pc.a:'pass',S.pc?S.pc.v:0):null;
  {const j=$('joy');if(j&&j.classList)j.classList.toggle('run',!!held.spr)}
  /* buttons go out at once; stick changes at most ~20 times a second; repeat now and then in case one was lost */
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;
