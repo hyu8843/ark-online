@@ -245,7 +245,7 @@ const ATT=[[.03,.5],[.3,.14],[.22,.38],[.22,.62],[.3,.86],[.46,.3],[.4,.5],[.46,
 const DEF=[[.03,.5],[.15,.16],[.11,.38],[.11,.62],[.15,.84],[.26,.31],[.23,.5],[.26,.69],[.37,.18],[.37,.82],[.42,.5]];
 const KO=[[.03,.5],[.22,.14],[.17,.38],[.17,.62],[.22,.86],[.33,.3],[.3,.5],[.33,.7],[.45,.15],[.45,.85],[.5,.5]];
 const TEAMS=[
- {name:'2 특수작전대',short:'2특작',c:'#a88d5e',d:'#3f3624',gk:'#2f6b4f',gd:'#173a2a',names:['강한결','이도윤','박서준','문태현','유재민','최하람','배준서','송민규','정지호','남궁율','오세훈'],nums:[1,3,4,5,2,8,6,14,7,11,10]},
+ {name:'2 특수작전대',short:'2특작',c:'#a88d5e',d:'#3f3624',gk:'#2f6b4f',gd:'#173a2a',names:['대장','강대영','송시훈','김현욱','이창준','송현제','노상래','신규섭','염성주','박성용','손인성'],nums:[1,3,4,5,2,8,6,14,7,11,10]},
  {name:'정보학교',short:'정보학교',c:'#97202b',d:'#4a0e14',gk:'#433a73',gd:'#221c40',names:['김태오','윤시우','한로운','차은성','류하준','오지안','임도현','백승우','서이안','권태양','장우진'],nums:[1,3,5,6,2,8,4,16,11,7,9]}];
 const HAIR=['#2a1d14','#141414','#3b2a1e','#5a3b22','#1d1d24','#2e2118'];
 const DIFF={easy:{re:.55,acc:26,tk:.32,gk:.5,sp:.9,dv:.2},normal:{re:.33,acc:15,tk:.45,gk:.66,sp:1,dv:.13},hard:{re:.18,acc:9,tk:.58,gk:.8,sp:1.06,dv:.07}};
@@ -1498,7 +1498,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 31':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 32':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1653,6 +1653,7 @@ function clientStep(dt){
  /* input first, so my own player can move on this frame */
  let dx=(held.right?1:0)-(held.left?1:0)+tin.dx,dy=(held.down?1:0)-(held.up?1:0)+tin.dy;const l=hyp(dx,dy);if(l>1){dx/=l;dy/=l}
  S.in={dx,dy};
+ {const bb=S.b;if(held.pass&&S.phase==='play'&&me&&bb.own!==me&&!(bb.own&&bb.own.team===me.team)){const tg=bb.own||bb,ax=tg.x-me.x,ay=tg.y-me.y,al=hyp(ax,ay);if(al>8){dx=ax/al;dy=ay/al}else dx=dy=0}}
  const qx=Math.round(dx*10)*10,qy=Math.round(dy*10)*10;
  NET.hist.push([now,qx/100,qy/100,held.spr?1:0,dt]);while(NET.hist.length&&now-NET.hist[0][0]>1600)NET.hist.shift();
  NET.rt+=dt;const a=Math.min(NET.rt,.2)*TEMPO,P=Array.isArray(g.p)?g.p:[],k=Math.min(1,dt*12);
@@ -1661,10 +1662,11 @@ function clientStep(dt){
  const B=Array.isArray(g.b)?g.b:[W/2,H/2,0,0,0,0,-1,-1,0,0],b=S.b;
  b.own=S.ps[B[6]]||null;b.tgt=S.ps[B[7]]||null;
  const mo=mi*9,mfl=fin(P[mo+5]);
- const pred=mi>=0&&mo+8<P.length&&S.phase==='play'&&!(mfl&2)&&!(mfl&4)&&!(held.pass&&b.own!==me&&!(b.own&&b.own.team===me.team))&&!(!b.own&&b.tgt===me);
+ const pred=mi>=0&&mo+8<P.length&&S.phase==='play'&&!(mfl&2)&&!(mfl&4)&&!(!b.own&&b.tgt===me);
+ if(NET.pw&&!pred)NET.pb=.3;NET.pw=pred;if(NET.pb>0)NET.pb-=dt;
  S.ps.forEach((p,i)=>{const o=i*9;if(o+8>=P.length)return;
   if(!(pred&&p===me)){
-   if(IP){const q=IP.p(i);if(Math.abs(q[0]-p.x)+Math.abs(q[1]-p.y)>150){p.x=q[0];p.y=q[1]}else{const kk=Math.min(1,dt*30);p.x+=(q[0]-p.x)*kk;p.y+=(q[1]-p.y)*kk}p.vx=q[2];p.vy=q[3];p.fx=Math.cos(q[4]);p.fy=Math.sin(q[4])}
+   if(IP){const q=IP.p(i);if(Math.abs(q[0]-p.x)+Math.abs(q[1]-p.y)>150){p.x=q[0];p.y=q[1]}else{const kk=Math.min(1,dt*(p===me&&NET.pb>0?7:30));p.x+=(q[0]-p.x)*kk;p.y+=(q[1]-p.y)*kk}p.vx=q[2];p.vy=q[3];p.fx=Math.cos(q[4]);p.fy=Math.sin(q[4])}
    else{const tx=fin(P[o])+fin(P[o+2])*a,ty=fin(P[o+1])+fin(P[o+3])*a;if(Math.abs(tx-p.x)+Math.abs(ty-p.y)>150){p.x=tx;p.y=ty}else{p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k}
     p.vx=fin(P[o+2]);p.vy=fin(P[o+3]);const an=fin(P[o+4])/100;p.fx=Math.cos(an);p.fy=Math.sin(an)}}
   const fl=fin(P[o+5]);p.spr=!!(fl&1);p.sl=fl&2?.3:0;p.stun=fl&4?.2:0;p.gkh=fl&8?.5:0;p.tkT=fl&16?.1:0;p.flT=fl&32?.2:0;
@@ -1675,7 +1677,7 @@ function clientStep(dt){
   /* the host's view of me is about one round trip old: replay my inputs since then */
   const st={x:fin(P[mo]),y:fin(P[mo+1]),vx:fin(P[mo+2]),vy:fin(P[mo+3])},t0=NET.snapT-NET.rtt,own=b.own===me;
   for(const h of NET.hist)if(h[0]>t0)predStep(st,h,own,me.st);
-  if(NET.co===null||!NET.ls){NET.co={x:0,y:0}}
+  if(NET.co===null||!NET.ls){let cx=me.x-st.x,cy=me.y-st.y;if(Math.abs(cx)+Math.abs(cy)>140){cx=0;cy=0}NET.co={x:cx,y:cy}}
   else if(fresh){const o={x:NET.ls.x,y:NET.ls.y,vx:NET.ls.vx,vy:NET.ls.vy};predStep(o,NET.hist[NET.hist.length-1],own,me.st);
    let cx=NET.co.x+o.x-st.x,cy=NET.co.y+o.y-st.y;if(Math.abs(cx)+Math.abs(cy)>140){cx=0;cy=0}NET.co={x:cx,y:cy}}
   NET.ls={x:st.x,y:st.y,vx:st.vx,vy:st.vy};
@@ -1720,7 +1722,7 @@ function cloneT(t,rx,ry){const n=t.clone();n.wrapS=n.wrapT=THREE.RepeatWrapping;
 function init3D(){
  if(!window.THREE)return null;
  const T=THREE;let rd;
- try{rd=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});if(!rd.getContext())return null}catch(e){return null}
+ try{rd=new T.WebGLRenderer({canvas:gl,antialias:!isTouch,powerPreference:'high-performance'});if(!rd.getContext())return null}catch(e){return null}
  rd.setPixelRatio(Math.min(devicePixelRatio||1,isTouch?1.25:2));
  rd.shadowMap.enabled=!isTouch;rd.shadowMap.type=T.PCFSoftShadowMap;
  const sc=new T.Scene();sc.background=tex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#b9bcbc');gr.addColorStop(.5,'#d6d1c3');gr.addColorStop(.78,'#e6d8bb');gr.addColorStop(1,'#d8bd8c');g.fillStyle=gr;g.fillRect(0,0,w,h)});sc.fog=new T.Fog(0xe1d3b6,1500,5200);
@@ -1792,6 +1794,9 @@ function init3D(){
  ring.position.y=.8;sc.add(ring);
  const prr=new T.Mesh(new T.RingGeometry(12,14.6,44),new T.MeshBasicMaterial({color:0x4aa3ff,transparent:true,opacity:.95,depthWrite:false}));prr.rotation.x=-Math.PI/2;prr.position.y=.9;prr.visible=false;sc.add(prr);
  const mark=new T.Mesh(new T.RingGeometry(8,10,28),new T.MeshBasicMaterial({color:0x4aa3ff}));mark.rotation.x=-Math.PI/2;mark.position.y=.8;sc.add(mark);
+ /* nothing in the stadium moves: compute those matrices once instead of every frame */
+ {const dyn=new Set([pg,ball,ring,mark,prr,bsh,sun,sun.target,cpts,...dust,...trail]);
+  sc.traverse(o=>{if(o===sc)return;for(let x=o;x&&x!==sc;x=x.parent)if(dyn.has(x))return;o.updateMatrix();o.matrixAutoUpdate=false})}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const t of TEX){if(t.redraw)t.redraw();t.needsUpdate=true}});
  return {v1:new T.Vector3(),v2:new T.Vector3(),pr:Math.min(devicePixelRatio||1,isTouch?1.25:2),lq:0,ft:0,fs:0,T,rd,sc,cam,sun,pg,ball,ring,mark,prr,pm:[],game:null,w:0,h:0,ct:{x:0,z:0},ch:300,cd:600,lb:{x:W/2,y:H/2},clock:0,bsh,dust,di:0,trail,th:[],nets,crowd:crowdT,cf:{geo:cgeo,pts:cpts,v:[],on:false}};
 }
@@ -1853,9 +1858,11 @@ function makeP(p){
  if(hst===0){const t=mesh(new T.SphereGeometry(2.1,10,8),Hr);t.scale.set(1.3,.5,1.1);t.position.set(.8,3.5,0);head.add(t)}
  if(hst===1){const t=mesh(new T.SphereGeometry(1.6,10,8),Hr);t.position.set(-3.1,1,0);head.add(t)}
  if(hst===2){const t=mesh(new T.BoxGeometry(3.2,1.4,1.2),Hr);t.position.set(.3,3.7,0);head.add(t)}
- const nt=tex(64,64,(g)=>{g.font='900 44px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=p.gk?'#f3f5f7':kit.nb;g.fillText(p.num,32,35)});
- const np=new T.Mesh(new T.PlaneGeometry(8.2,8.2),new T.MeshBasicMaterial({map:nt,transparent:true}));np.position.set(-3.75,32.6,0);np.rotation.y=-Math.PI/2;body.add(np);
+ if(!isTouch){const nt=tex(64,64,(g)=>{g.font='900 44px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=p.gk?'#f3f5f7':kit.nb;g.fillText(p.num,32,35)});
+ const np=new T.Mesh(new T.PlaneGeometry(8.2,8.2),new T.MeshBasicMaterial({map:nt,transparent:true}));np.position.set(-3.75,32.6,0);np.rotation.y=-Math.PI/2;body.add(np)}
  const sd=new T.Mesh(new T.CircleGeometry(7.5,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:isTouch?.36:.24,depthWrite:false}));sd.rotation.x=-Math.PI/2;sd.position.y=.5;root.add(sd);
+ /* phones: knees, elbows and head ride on their parent limb, so each player is ~6 draw calls instead of ~11 */
+ if(isTouch){root.updateMatrixWorld(true);for(const [kid,par] of [[shins[0],legs[0]],[shins[1],legs[1]],[elbows[0],arms[0]],[elbows[1],arms[1]],[head,body]])for(const o of kid.children.slice())if(o.isMesh)par.attach(o)}
  bakeP(root);
  return {root,body,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0};
 }
@@ -1942,6 +1949,7 @@ function proj(x,y,h){const v=R3.v2.set(x-W/2,h,y-H/2).project(R3.cam);return [(v
 function overlay3D(){
  const c=cx;c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,CW,CH);
  if(!S)return;
+ nameTags(c);
  const p=S.ctrl;
  if(p){
   const [x,y]=proj(p.x,p.y,56),[,yc]=proj(p.x,p.y,26);
@@ -1952,6 +1960,22 @@ function overlay3D(){
  }
  drawAim(c,proj);
  radar(c);
+}
+const NTAG=new Map();
+function nameTag(p){
+ const k=p.name+'|'+p.team+'|'+DPR;let t=NTAG.get(k);if(t)return t;
+ const fs=isTouch?9.5:11,cv=document.createElement('canvas'),g=cv.getContext('2d');
+ g.font=`700 ${fs}px "Noto Sans KR",sans-serif`;const w=Math.ceil(g.measureText(p.name).width)+10,h=fs+6;
+ cv.width=Math.ceil(w*DPR);cv.height=Math.ceil(h*DPR);g.scale(DPR,DPR);
+ g.fillStyle='rgba(12,15,20,.55)';rr(g,0,0,w,h,3);g.fill();g.fillStyle=TEAMS[p.team].c;g.fillRect(2,h-2.5,w-4,1.6);
+ g.font=`700 ${fs}px "Noto Sans KR",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(p.name,w/2,h/2);
+ t={cv,w,h};NTAG.set(k,t);if(NTAG.size>120)NTAG.clear();return t;
+}
+function nameTags(c){
+ for(const p of S.ps){if(p===S.ctrl)continue;
+  const [x,y,ok]=proj(p.x,p.y,58);if(!ok||x<-30||x>CW+30||y<-10||y>CH+10)continue;
+  const t=nameTag(p);c.drawImage(t.cv,x-t.w/2,y-t.h,t.w,t.h);
+ }
 }
 function labelAt(c,p,x,top,yc){
  c.font='700 12px "Noto Sans KR",sans-serif';c.textAlign='center';c.textBaseline='middle';
