@@ -1564,7 +1564,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 37':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 38':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1908,14 +1908,17 @@ function makeP(p){
  if(!p.gk){J.userData.kit=1;if(p.team===0)Sh.userData.kit=1}
  const mesh=(geo,m,sh=true)=>{const o=new T.Mesh(geo,m);o.castShadow=sh&&!isTouch;return o};
  const cyl=(a,b,h,m,seg)=>mesh(new T.CylinderGeometry(a,b,h,seg||10),m);
+ /* lathe: a smooth body part turned from a side profile [radius,y], like a sculpted model rather than straight tubes */
+ const lat=(pts,m,seg,sh)=>mesh(new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),seg||14),m,sh!==false);
  const root=new T.Group(),body=new T.Group();root.add(body);
  const legs=[],shins=[],arms=[],elbows=[];
  for(const s of [-1,1]){
   const hip=new T.Group();hip.position.set(0,24,s*2.9);body.add(hip);
-  const th=cyl(2.75,2.05,11.6,Sk);th.position.y=-5.8;hip.add(th);
+  const th=lat([[0,.4],[2.85,0],[3.05,-2.6],[2.85,-5.8],[2.35,-9.2],[2.0,-11.3],[0,-12.1]],Sk);hip.add(th);
+  const kc=mesh(new T.SphereGeometry(1.3,8,6),Sk,false);kc.scale.set(.75,1,1.05);kc.position.set(1.15,-11.4,0);hip.add(kc);
   const sl=cyl(3.35,3.15,4.6,Sh,12);sl.position.y=-1.9;hip.add(sl);
   const kn=new T.Group();kn.position.y=-11.6;hip.add(kn);
-  const sn=cyl(2.0,1.45,10,So);sn.position.y=-5;kn.add(sn);
+  const sn=lat([[0,.4],[2.05,0],[2.2,-1.7],[2.3,-3.6],[1.95,-6.2],[1.5,-8.6],[1.45,-9.8],[0,-10.3]],So);kn.add(sn);
   const cv=mesh(new T.SphereGeometry(1.95,8,6),So,false);cv.scale.set(.85,1.45,.95);cv.position.set(-.55,-3.4,0);kn.add(cv);
   const st=cyl(2.15,2.05,1.1,Tr,10);st.position.y=-1.2;st.castShadow=false;kn.add(st);
   const bt=mesh(new T.BoxGeometry(3.4,2.4,3.1),Bo);bt.position.set(.15,-10.3,0);kn.add(bt);
@@ -1929,20 +1932,22 @@ function makeP(p){
   const cf=cyl(1.9,1.9,.8,Tr);cf.position.y=-4.6;cf.castShadow=false;sh.add(cf);
   const ua=cyl(1.6,1.45,2.6,p.gk?J:Sk);ua.position.y=-5.9;sh.add(ua);
   const el=new T.Group();el.position.y=-7.1;sh.add(el);const eb=mesh(new T.SphereGeometry(1.42,8,6),p.gk?J:Sk,false);el.add(eb);
-  const fa=cyl(1.45,1.15,7,p.gk?J:Sk);fa.position.y=-3.5;el.add(fa);
-  const hd=mesh(new T.SphereGeometry(p.gk?2.1:1.35,8,6),p.gk?Gl:Sk);hd.scale.set(.8,1.2,.7);hd.position.y=-7.6;el.add(hd);
+  const fa=lat([[0,.3],[1.45,0],[1.62,-1.5],[1.4,-4.3],[1.08,-6.6],[0,-7.1]],p.gk?J:Sk,12);el.add(fa);
+  const hr=p.gk?1.45:1;const hd=mesh(new T.SphereGeometry(1.35*hr,10,8),p.gk?Gl:Sk);hd.scale.set(.62,1.3,.95);hd.position.y=-7.9;el.add(hd);
+  const tb=mesh(new T.SphereGeometry(.5*hr,6,5),p.gk?Gl:Sk,false);tb.scale.set(1,1.5,1);tb.position.set(.75*hr,-7.4,s*.35);el.add(tb);
   sh.rotation.x=-s*.1;arms.push(sh);elbows.push(el);
  }
- const shorts=mesh(new T.CylinderGeometry(5.6,6.1,7.2,14),Sh);shorts.scale.set(.7,1,1);shorts.position.y=23;body.add(shorts);
- for(const s of [-1,1]){const st=mesh(new T.BoxGeometry(1.6,7,.4),Tr,false);st.position.set(0,23,s*6);body.add(st)}
- const torso=mesh(new T.CylinderGeometry(6.75,5.1,14.6,16),J);torso.scale.set(.64,1,1);torso.position.y=32.4;body.add(torso);
- const dome=mesh(new T.SphereGeometry(6.75,16,8,0,Math.PI*2,0,Math.PI/2),J);dome.scale.set(.64,.3,1);dome.position.y=39.6;body.add(dome);
+ const shorts=lat([[0,19.2],[5.5,19.4],[6.2,21.2],[6.35,23.8],[6.0,26.1],[5.25,26.9],[0,27.1]],Sh,18);shorts.scale.set(.72,1,1);body.add(shorts);
+ for(const s of [-1,1]){const st=mesh(new T.BoxGeometry(1.6,6.6,.4),Tr,false);st.position.set(0,23,s*6.2);body.add(st)}
+ const torso=lat([[0,24.6],[5.05,24.8],[5.2,27],[5.05,29.4],[5.6,32],[6.55,35],[6.95,37.3],[6.6,39.3],[5.1,40.9],[2.4,41.7],[0,41.9]],J,20);torso.scale.set(.64,1,1);body.add(torso);
  const col=mesh(new T.TorusGeometry(1.9,.5,6,14),Tr,false);col.rotation.x=Math.PI/2;col.position.y=41.2;body.add(col);
  const neck=cyl(1.5,1.7,2.8,Sk);neck.position.y=42.2;body.add(neck);
  const head=new T.Group();head.position.y=46.2;body.add(head);
- const hs=mesh(new T.SphereGeometry(3.25,16,12),Sk);hs.scale.set(1.02,1.18,.9);head.add(hs);
+ const hs=mesh(new T.SphereGeometry(3.25,20,14),Sk);hs.scale.set(1.02,1.18,.9);head.add(hs);
  const jaw=mesh(new T.SphereGeometry(2.35,12,8),Sk,false);jaw.scale.set(1.05,.9,.95);jaw.position.set(.6,-1.9,0);head.add(jaw);
  for(const s of [-1,1]){const e=mesh(new T.SphereGeometry(.32,6,4),Ey,false);e.position.set(3.02,.55,s*1.1);head.add(e);const ea=mesh(new T.SphereGeometry(.75,6,5),Sk,false);ea.scale.set(.55,1,.6);ea.position.set(-.1,0,s*2.95);head.add(ea)}
+ for(const s of [-1,1]){const b=mesh(new T.BoxGeometry(.35,.32,1.25),Hr,false);b.position.set(2.92,1.3,s*1.1);b.rotation.x=s*.12;head.add(b)}
+ const mo=mesh(new T.BoxGeometry(.3,.22,1.15),L(0x6e3a32),false);mo.position.set(3.02,-1.62,0);head.add(mo);
  const no=mesh(new T.SphereGeometry(.55,6,5),Sk,false);no.scale.set(1,1.3,.9);no.position.set(3.32,-.35,0);head.add(no);
  const hst=(p.i+p.team*2)%3;
  const cap=mesh(new T.SphereGeometry(3.5,16,10,0,Math.PI*2,0,Math.PI*(hst===2?.4:.52)),Hr);cap.scale.set(1.02,1.12,.94);cap.position.set(-.35,.35,0);cap.rotation.z=.25;head.add(cap);
