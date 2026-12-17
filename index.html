@@ -1645,7 +1645,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 45':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 46':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1766,12 +1766,13 @@ function clientApply(g){
  if(Array.isArray(g.lg))S.log=g.lg.filter(Array.isArray).map(z=>({m:fin(z[0]),team:z[1]?1:0,who:String(z[2]).slice(0,16)}));
  if(S.phase==='end'&&!NET.endShown){NET.endShown=true;endGame()}
 }
+const LEADK=.6;
 function clientInterp(now){
  const sb=NET.sb;if(!sb||sb.length<2||NET.om===null)return null;
- const rt=now-NET.om-NET.D;let A=null,Bq=null;
+ const rt=now-NET.om-NET.D+(NET.lead||0);let A=null,Bq=null;
  for(let i=sb.length-1;i>=0;i--)if(sb[i].ht<=rt){A=sb[i];Bq=sb[i+1]||null;break}
  if(!A){A=sb[0];Bq=null}
- const ex=Bq?0:Math.min(.25,Math.max(0,(rt-A.ht)/1000))*TEMPO,u=Bq?cl((rt-A.ht)/Math.max(1,Bq.ht-A.ht),0,1):0;
+ const ex=Bq?0:Math.min(.3,Math.max(0,(rt-A.ht)/1000))*TEMPO,u=Bq?cl((rt-A.ht)/Math.max(1,Bq.ht-A.ht),0,1):0;
  const ang=(x,y)=>{let d=y-x;d=Math.atan2(Math.sin(d),Math.cos(d));return x+d*u};
  return {
   p(i){const o=i*9,a=A.P,b=Bq&&Bq.P;
@@ -1805,6 +1806,12 @@ function lbStep(L,dt){
  else{const k=Math.exp(-L.sk*dt);L.vx*=k;L.vy*=k;if(hyp(L.vx,L.vy)<12)L.vx=L.vy=0}
  L.x+=L.vx*dt;L.y+=L.vy*dt;
 }
+/* another player on the guest: run on at the known speed and ease the error out. A late correction slows him down, it never drags a running player backwards */
+function glide(p,q,dt){
+ const k=Math.min(1,dt*11),vx=q[2]*TEMPO*dt,vy=q[3]*TEMPO*dt,v=hyp(vx,vy);let sx=vx+(q[0]-p.x-vx)*k,sy=vy+(q[1]-p.y-vy)*k;
+ if(v>40*dt){const ux=vx/v,uy=vy/v,al=sx*ux+sy*uy,min=v*.25;if(al<min&&hyp(q[0]-p.x,q[1]-p.y)<60){sx+=(min-al)*ux;sy+=(min-al)*uy}}
+ p.x+=sx;p.y+=sy;
+}
 function predStep(st,h,own,sta){
  const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=h[5]||(run?uspr(sta):RUN)*(own?(run?.95:.9):1);
  let ax=h[1]*sp-st.vx,ay=h[2]*sp-st.vy;const al=hyp(ax,ay),m=ACC*dtt*(run?1.7:1.35);if(al>m){ax*=m/al;ay*=m/al}
@@ -1813,7 +1820,7 @@ function predStep(st,h,own,sta){
 function clientStep(dt){
  const g=NET.gm;if(!S||!g)return;
  const now=performance.now(),me=S.ctrl,mi=S.ps.indexOf(me);
- if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0}
+ if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0;NET.lead=0}
  let fresh=false;
  if(g.sq!==NET.lsq){NET.lsq=g.sq;NET.rt=0;NET.snapT=now;fresh=true;clientApply(g);if(!S)return;
   const c=Array.isArray(g.ak)?fin(g.ak[mi]):0;
@@ -1836,6 +1843,8 @@ function clientStep(dt){
   NET.hist.push([now,hx,hy,hr,dt,hs])}while(NET.hist.length&&now-NET.hist[0][0]>1600)NET.hist.shift();
  NET.rt+=dt;const a=Math.min(NET.rt,.2)*TEMPO,P=Array.isArray(g.p)?g.p:[],k=Math.min(1,dt*12);
  if(NET.om!==null&&NET.lg.length){const mn=Math.min(...NET.lg);NET.om+=(mn-NET.om)*Math.min(1,dt*1.5);NET.D+=((NET.Dt||120)-NET.D)*Math.min(1,dt*.8)}
+ /* others too are shown where they are now, not where they were when the host sent it: look ahead by the one-way trip plus the buffer */
+ {const want=NET.om===null?0:cl((NET.rtt/2+NET.D-40)*LEADK,0,220);NET.lead=(NET.lead||0)+(want-(NET.lead||0))*Math.min(1,dt*1.5)}
  const IP=clientInterp(now);
  const B=Array.isArray(g.b)?g.b:[W/2,H/2,0,0,0,0,-1,-1,0,0],b=S.b;
  b.own=S.ps[B[6]]||null;b.tgt=S.ps[B[7]]||null;
@@ -1844,7 +1853,7 @@ function clientStep(dt){
  if(NET.pw&&!pred)NET.pb=.3;NET.pw=pred;if(NET.pb>0)NET.pb-=dt;
  S.ps.forEach((p,i)=>{const o=i*9;if(o+8>=P.length)return;
   if(!(pred&&p===me)){
-   if(IP){const q=IP.p(i);if(Math.abs(q[0]-p.x)+Math.abs(q[1]-p.y)>150){p.x=q[0];p.y=q[1]}else{const kk=Math.min(1,dt*(p===me&&NET.pb>0?7:30));p.x+=(q[0]-p.x)*kk;p.y+=(q[1]-p.y)*kk}p.vx=q[2];p.vy=q[3];p.fx=Math.cos(q[4]);p.fy=Math.sin(q[4])}
+   if(IP){const q=IP.p(i);if(Math.abs(q[0]-p.x)+Math.abs(q[1]-p.y)>150){p.x=q[0];p.y=q[1]}else if(p===me){const kk=Math.min(1,dt*(NET.pb>0?7:30));p.x+=(q[0]-p.x)*kk;p.y+=(q[1]-p.y)*kk}else glide(p,q,dt);p.vx=q[2];p.vy=q[3];p.fx=Math.cos(q[4]);p.fy=Math.sin(q[4])}
    else{const tx=fin(P[o])+fin(P[o+2])*a,ty=fin(P[o+1])+fin(P[o+3])*a;if(Math.abs(tx-p.x)+Math.abs(ty-p.y)>150){p.x=tx;p.y=ty}else{p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k}
     p.vx=fin(P[o+2]);p.vy=fin(P[o+3]);const an=fin(P[o+4])/100;p.fx=Math.cos(an);p.fy=Math.sin(an)}}
   const fl=fin(P[o+5]);p.spr=!!(fl&1);p.sl=fl&2?.3:0;p.stun=fl&4?.2:0;p.gkh=fl&8?.5:0;p.tkT=fl&16?.1:0;p.flT=fl&32?.2:0;
@@ -1870,7 +1879,7 @@ function clientStep(dt){
  const kb=Math.min(1,dt*20);
  if(NET.lk){const L=NET.lk,age=now-L.t,gone=fin(B[6],-1)!==mi;lbStep(L,dt*TEMPO);
   if(age>1500||(!gone&&age>NET.rtt+NET.D+350))NET.lk=null;
-  else if(gone&&age>NET.rtt+NET.D+80){NET.bo={x:L.x-tx,y:L.y-ty,z:L.z-tz};NET.lk=null}
+  else if(gone&&age>NET.rtt+NET.D-(NET.lead||0)+80){NET.bo={x:L.x-tx,y:L.y-ty,z:L.z-tz};NET.lk=null}
   else{b.x=L.x;b.y=L.y;b.z=L.z;b.own=null}}
  if(NET.bo){const d=Math.exp(-dt*7);NET.bo.x*=d;NET.bo.y*=d;NET.bo.z*=d;if(Math.abs(NET.bo.x)+Math.abs(NET.bo.y)>150)NET.bo=null;else{tx+=NET.bo.x;ty+=NET.bo.y;tz=Math.max(0,tz+NET.bo.z)}}
  if(NET.lk){}
@@ -1886,7 +1895,7 @@ function clientStep(dt){
  if(rm&&rm.rtcTo&&NET.hostP&&now-NET.rtcT>1000){NET.rtcT=now;rm.rtcTo(NET.hostP)}
  if(dco&&!NET.dcShown){NET.dcShown=1;banner('방장과 직접 연결됐어요','조작이 더 빨라져요',1.4)}
  if(now-NET.qT>500){NET.qT=now;let q=$('netq');if(!q){q=document.createElement('div');q.id='netq';q.style.cssText='position:absolute;right:8px;bottom:6px;z-index:6;font:600 11px/1.3 "Noto Sans KR",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.45);pointer-events:none';$('stage').appendChild(q)}
-  q.style.display='';const ms=Math.round(NET.rtt+NET.D);q.textContent=(dco?'직접 연결':'중계 서버')+' · '+ms+'ms';q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
+  q.style.display='';const ms=Math.round(NET.rtt+NET.D-(NET.lead||0));q.textContent=(dco?'직접 연결':'중계 서버')+' · '+ms+'ms';q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;if(evN&&dco)NET.bu=2;
  if(evN||NET.bu>0||(mvN&&now-NET.lsT>=(NET.seats&&NET.seats.length>8?(dco?33:60):(dco?0:45)))||now-NET.lsT>=(dco?120:250)){if(!evN&&NET.bu>0)NET.bu--;
   if(evN||mvN){NET.ic=NET.ic%999+1;NET.sendT[NET.ic]=now;const old=NET.ic-40;if(old>0)delete NET.sendT[old];else delete NET.sendT[old+999]}
