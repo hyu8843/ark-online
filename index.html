@@ -17,7 +17,9 @@ h1 span{color:var(--acc)}
 header p{margin:0;color:var(--mut);font-size:15px}
 #stage{position:relative;max-width:1240px;margin:0 auto;height:min(calc(100vh - 24px),calc(min(100vw,1240px)*.56));height:min(calc(100dvh - 24px),calc(min(100vw,1240px)*.56));min-height:300px;background:#0b0e12;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 @media(min-width:1272px){#stage{border-radius:14px;margin-top:12px}}
-@media(max-aspect-ratio:1/1){#stage{height:64vh}}
+@media(max-aspect-ratio:1/1){#stage{height:64vh}
+ /* before a match the menu needs the whole screen, not the 64% game strip */
+ #stage:has(#menu:not(.hide)),#stage:has(#lobby:not(.hide)){height:100vh;height:100dvh}}
 @media(orientation:landscape) and (max-height:560px){
  header{display:none}
  body{overflow:hidden}
@@ -34,7 +36,7 @@ header p{margin:0;color:var(--mut);font-size:15px}
  .more summary{padding:2px 0 6px}
  .seg{margin:0 0 6px}.seg button{min-height:38px;font-size:13px}
  input{min-height:38px}
- #go{margin-top:6px;min-height:44px}
+ #go{min-height:44px}
  #hint{bottom:4px;top:auto}
  .tools button{padding:0 8px;font-size:12px;min-height:32px}
  .tools{top:0;right:max(8px,env(safe-area-inset-right))}
@@ -109,6 +111,11 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .goals{list-style:none;padding:0;margin:8px 0 0;font-size:14px;color:var(--mut);columns:2}
 .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #online{margin-top:8px;font-size:18px;min-height:46px;background:#20262e;border:1px solid var(--ln)}
+.gorow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.gorow #go,.gorow #online{margin-top:0;font-size:18px;min-height:50px;padding:0 6px}
+@media(max-width:480px){.gorow{grid-template-columns:1fr}}
+@media(orientation:landscape) and (max-height:560px){.gorow{margin-top:6px}.gorow #go,.gorow #online{min-height:44px;font-size:16px}.menu .tiny{margin-top:6px}}
+/* short landscape phones: fit the whole menu, start buttons included, without scrolling */
+@media(orientation:landscape) and (max-height:420px){#menu{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}#menu .mtop{margin-bottom:6px}#menu .two{margin-bottom:6px}#menu input{min-height:34px;padding:5px 10px}#menu .opts{padding-top:6px}#menu .seg button{min-height:34px}#menu .more{padding-top:4px}#modeNote{display:none}}
 .big.alt{background:#20262e;border:1px solid var(--ln)}
 .big:disabled{opacity:.45;cursor:default}
 .lobby{width:min(760px,100%)}.lobby .mtop{margin-bottom:6px}.lobby .logo{font-size:32px}
@@ -209,8 +216,8 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
         <div class="seg" data-k="cam"><span>카메라</span><button type="button" data-v="tv">중계 시점</button><button type="button" data-v="near">가까운 시점</button></div>
         <div class="seg" data-k="keys"><span>키 배치</span><button type="button" data-v="classic">방향키</button><button type="button" data-v="wasd">WASD</button></div>
       </details>
-      <button id="go" type="button">혼자 하기 (AI와 경기)</button>
-      <button id="online" class="big alt" type="button">온라인 대전 11대11</button>
+      <div class="gorow"><button id="go" type="button">혼자 하기 (AI와 경기)</button>
+      <button id="online" class="big alt" type="button">온라인 대전 11대11</button></div>
       <p class="tiny" id="modeNote"></p>
     </div>
   </div>
@@ -244,6 +251,8 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
 {
 const W=1900,H=1200,GW=150,GH=56,GD=34,PR=11,BR=5,PBD=300,PBH=360,GAD=100,GAH=170,PS=205,CC=165,N=11;
 const K=1.15,KA=.18,G=420,RUN=136,SPR=198,USPR=238,ACC=980;
+/* a human's sprint: full USPR while fresh, sliding down to the AI's SPR as stamina runs out (below .4) */
+const uspr=st=>USPR-(USPR-SPR)*cl((.4-st)/.4,0,1);
 const ATT=[[.03,.5],[.3,.14],[.22,.38],[.22,.62],[.3,.86],[.46,.3],[.4,.5],[.46,.7],[.68,.15],[.68,.85],[.76,.5]];
 const DEF=[[.03,.5],[.15,.16],[.11,.38],[.11,.62],[.15,.84],[.26,.31],[.23,.5],[.26,.69],[.37,.18],[.37,.82],[.42,.5]];
 const KO=[[.03,.5],[.22,.14],[.17,.38],[.17,.62],[.22,.86],[.33,.3],[.3,.5],[.33,.7],[.45,.15],[.45,.85],[.5,.5]];
@@ -311,7 +320,7 @@ function newGame(seats){
    aiT:0,hold:0,gkh:0,run:0,rx:0,ry:0,rank:0,mk:0,sT:0,sO:null,sx:0,sy:0,ph:Math.random()*6,q:t===1&&!on?DIFF[opt.diff]:MATE});
  }
  const me=ps.find(p=>p.me);
- if(!on)for(const p of ps)if(p.team===0&&!p.me&&p.num===me.num)p.num=me.num===10?20:10;
+ if(!on)for(const p of ps)if(p.team===0&&!p.me&&p.num===me.num){const used=new Set(ps.filter(q=>q.team===0&&q!==p).map(q=>q.num));let n=me.num===10?20:10;while(used.has(n))n=n%99+1;p.num=n}
  S={ps,b:{x:W/2,y:H/2,z:0,vx:0,vy:0,vz:0,own:null,last:null,lt:-1,tgt:null,tgT:0,shot:false,sT:0,rot:0},
   score:[0,0],t:0,len:opt.len*60,half:1,phase:'restart',rs:null,ctrl:me,buf:null,req:0,charge:-1,
   st:{sh:[0,0],po:[0,0]},gt:0,nextKO:0,cam:W/2,paused:false,log:[],bT:0,online:on,net:on?NET.role:null};
@@ -551,12 +560,14 @@ function shoot(p,pow,aimY,curl){
  b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;
  {const t=Math.min(Math.max(.12,d/(sp*.95)),pow<.2?.25:.45+pow*1.4),ht=cl(4+pow*30+rnd(-4,9)+(pow>.9?(pow-.9)*420:0)+Math.min(12,d/40),3,GH+40);b.vz=(ht+.5*G*t*t)/t;}b.z=1;b.tgt=null;
  S.st.sh[p.team]++;
- afterKick(p);b.shot=true;b.sk=pow<.3?K*(1.3-pow*3.2):K*.35;
+ afterKick(p);b.shot=true;b.sk=pow<.3?K*(1.3-pow*3.2):K*.35;b.shP=p;b.shK=b.kn;
  if(curl){const nx=-Math.sin(a),ny=Math.cos(a),k=-cs*Math.sign(ny||1)*2*ca/(cT*cT);b.cvx=nx*k;b.cvy=ny*k;b.cvT=cT;b.cvk=b.kn}
 }
 function take(p){
  const b=S.b;{const ax=b.x-p.x,ay=b.y-p.y,al=hyp(ax,ay);if(al>2&&!p.gk){const k=.75;let fx=p.fx+(ax/al-p.fx)*k,fy=p.fy+(ay/al-p.fy)*k;const fl=hyp(fx,fy)||1;p.fx=fx/fl;p.fy=fy/fl}}b.ap=false;b.own=p;b.last=p;b.lt=p.team;b.tgt=null;b.shot=false;b.vz=0;b.z=0;
  p.hold=0;p.aiT=p.q.re*.8+(p.team===0?.2:.38);p.run=0;
+ /* keeper catch: face the pitch and stop drifting back, or the held ball slid over his own line as an "own goal" */
+ if(p.gk){const f=fdir(p.team);p.fx=f;p.fy=0;if(p.vx*f<0)p.vx=0;if(p.dvx*f<0)p.dvx=0}
  if(p.team===0&&MODE()==='switch'&&!p.gk)S.ctrl=p;
  if(p.gk&&p.team===0&&!S.online&&S.ctrl!==p){S.ctrlHold=S.ctrlHold||S.ctrl;S.ctrl=p;S.charge=-1;S.pc=null}
  snd('touch');
@@ -740,7 +751,7 @@ function control(p,dt=1/60){
  }
  const run=!!held.spr&&p.st>.03&&hyp(dx,dy)>.1;
  if(CUR===LOC){const j=$('joy');if(j&&j.classList)j.classList.toggle('run',!!held.spr)}
- p.spr=run;const sp=run?USPR:RUN;
+ p.spr=run;const sp=run?uspr(p.st):RUN;
  p.dvx=dx*sp;p.dvy=dy*sp;
 }
 const MAPNOW=()=>KEYMAPS[opt.keys]||KEYMAPS.classic;
@@ -1018,12 +1029,13 @@ function move(p,dt){
   p.vx+=ax;p.vy+=ay;
  }
  p.x=cl(p.x+p.vx*dt,-24,W+24);p.y=cl(p.y+p.vy*dt,-18,H+18);
+ if(p.gk&&S.b.own===p){const lx=cl(p.x,PR,W-PR);if(lx!==p.x){p.x=lx;p.vx=0}}
  const s=hyp(p.vx,p.vy);
  if(s>25&&p.sl<=0&&!(S.phase==='restart'&&S.rs&&S.rs.tk===p&&S.rs.ready)){
   const k=Math.min(1,dt*(isH(p)?(S.b.own===p?13:20):12));p.fx+=(p.vx/s-p.fx)*k;p.fy+=(p.vy/s-p.fy)*k;const fl=hyp(p.fx,p.fy)||1;p.fx/=fl;p.fy/=fl;
  }
  p.ph+=dt*(s<6?0:4.2+s*.031);
- if(p.spr&&s>RUN*.9)p.st=Math.max(0,p.st-dt*.03);else p.st=Math.min(1,p.st+dt*(s<60?.18:.12));
+ if(p.spr&&s>RUN*.9)p.st=Math.max(0,p.st-dt*(isH(p)?.08:.03));else p.st=Math.min(1,p.st+dt*(s<60?.18:.12));
 }
 function separate(){
  const ps=S.ps;
@@ -1038,7 +1050,7 @@ function ballUpd(dt){
  b.sT+=dt;if(b.tgT>0){b.tgT-=dt;if(b.tgT<=0)b.tgt=null}
  if(b.own){
   const o=b.own;
-  if(o.gk&&o.gkh>0){b.x=o.x+o.fx*9;b.y=o.y+o.fy*9;b.z=9}
+  if(o.gk&&o.gkh>0){b.x=cl(o.x+o.fx*9,BR+1,W-BR-1);b.y=o.y+o.fy*9;b.z=9}
   else{const os=hyp(o.vx,o.vy),push=(o.spr&&os>RUN*.9?5:1.2)+2.2*Math.max(0,Math.sin(o.ph*.5)),r=PR+BR+1+push*Math.min(1,os/120),k=Math.min(1,dt*18);b.x+=o.vx*dt;b.y+=o.vy*dt;b.x+=(o.x+o.fx*r-b.x)*k;b.y+=(o.y+o.fy*r-b.y)*k;b.z=0}
   b.vz=0;b.vx=o.vx;b.vy=o.vy;b.rot+=hyp(o.vx,o.vy)*dt*.15;return;
  }
@@ -1128,7 +1140,8 @@ function bounds(){
 }
 function goal(team){
  const b=S.b;S.score[team]++;S.gTeam=team;
- const sc=b.lt===team&&b.last?b.last:null;
+ /* a shot the keeper or a defender only parried in still belongs to the shooter, not an own goal */
+ const sc=b.lt===team&&b.last?b.last:(b.shP&&b.shP.team===team&&b.shK===b.kn?b.shP:null);
  S.phase='goal';S.gt=2.8;S.nextKO=1-team;b.own=null;S.gSc=sc;S.gSide=b.x<W/2?0:1;
  const who=sc?`${sc.num} ${sc.name}`:'자책골';
  S.log.push({m:minute(),team,who});
@@ -1625,7 +1638,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 42':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 43':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1760,7 +1773,7 @@ function clientInterp(now){
  };
 }
 function predStep(st,h,own,sta){
- const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=(run?USPR:RUN)*(own?(run?.95:.9):1);
+ const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=(run?uspr(sta):RUN)*(own?(run?.95:.9):1);
  let ax=h[1]*sp-st.vx,ay=h[2]*sp-st.vy;const al=hyp(ax,ay),m=ACC*dtt*(run?1.7:1.35);if(al>m){ax*=m/al;ay*=m/al}
  st.vx+=ax;st.vy+=ay;st.x=cl(st.x+st.vx*dtt,-24,W+24);st.y=cl(st.y+st.vy*dtt,-18,H+18);
 }

@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm');
 const html=fs.readFileSync(process.argv[2],'utf8').replace('try{R3=init3D()}catch(e){R3=null}','R3=null').replace('len:5,keys','len:1,keys');
 let code=html.split("<script>")[1].split("</script>")[0];code=code.slice(0,code.lastIndexOf("}"))+";window.__t={frame,openLobby,hostStart,netLeave,passDown,passUp,shootDown,shootUp,press,held,tin,NET,get S(){return S},get CTX(){return CTX}};}";
-const M='createRadialGradient createLinearGradient arc arcTo rect beginPath clearRect closePath ellipse fill fillRect fillText lineTo measureText moveTo restore rotate save scale setLineDash setTransform stroke strokeRect strokeText translate'.split(' ');
-const P='lineCap letterSpacing fillStyle strokeStyle lineWidth font textAlign textBaseline globalAlpha'.split(' ');
+const M='createRadialGradient createLinearGradient arc arcTo rect beginPath clearRect closePath ellipse fill fillRect fillText lineTo measureText moveTo restore rotate save scale setLineDash setTransform stroke strokeRect strokeText translate quadraticCurveTo bezierCurveTo drawImage createPattern clip'.split(' ');
+const P='lineCap letterSpacing fillStyle strokeStyle lineWidth font textAlign textBaseline globalAlpha shadowBlur shadowColor shadowOffsetX shadowOffsetY globalCompositeOperation lineJoin imageSmoothingEnabled filter'.split(' ');
 const mk2d=()=>new Proxy({},{get:(t,k)=>{if(M.includes(k))return (...a)=>{for(const v of a)if(typeof v==='number'&&!isFinite(v))throw new Error('NaN arg to '+k);return k==='measureText'?{width:30}:k==='createRadialGradient'||k==='createLinearGradient'?{addColorStop(){}}:undefined};if(P.includes(k))return t[k];if(k==='canvas')return{};throw new Error('unknown ctx prop '+String(k))},set:(t,k,v)=>{if(!P.includes(k))throw new Error('set unknown '+k);t[k]=v;return true}});
 // shared room
 const bus={peers:{},subs:[]};
@@ -15,7 +15,7 @@ function mkWorld(name){
  const me='p_'+name;
  const room={presence(patch){const p=bus.peers[me]||(bus.peers[me]={peer:me,presence:{}});queue.push(()=>{Object.assign(p.presence,JSON.parse(JSON.stringify(patch)));MAXP=Math.max(MAXP,JSON.stringify(p.presence).length);if(JSON.stringify(p.presence).length>4096)throw new Error('presence too big '+JSON.stringify(p.presence).length)});return Promise.resolve()},
   onPeers(cb){bus.subs.push({me,cb})},onConnection(cb){cb(true)},peers(){return []}};
- const ctx={document:{getElementById:mk,querySelectorAll:()=>[],createElement:t=>t==='canvas'?{width:0,height:0,getContext:()=>mk2d()}:mkEl(t),fonts:{ready:Promise.resolve()}},addEventListener(){},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame(){},setTimeout(){},performance:{now:()=>T},devicePixelRatio:2,navigator:{maxTouchPoints:0},Math,JSON,String,Number,Object,Array,console,Promise,Float32Array,Uint16Array,Uint32Array,Int32Array,Uint8Array,ArrayBuffer,Map,Set,WeakMap,Symbol,Error,parseInt,parseFloat,isFinite,Date,
+ const ctx={Image:class{addEventListener(){}},document:{getElementById:mk,querySelectorAll:()=>[],createElement:t=>t==='canvas'?{width:0,height:0,getContext:()=>mk2d()}:mkEl(t),fonts:{ready:Promise.resolve()}},addEventListener(){},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame(){},setTimeout(){},performance:{now:()=>T},devicePixelRatio:2,navigator:{maxTouchPoints:0},Math,JSON,String,Number,Object,Array,console,Promise,Float32Array,Uint16Array,Uint32Array,Int32Array,Uint8Array,ArrayBuffer,Map,Set,WeakMap,Symbol,Error,parseInt,parseFloat,isFinite,Date,
   claude:{use:async k=>k==='room'?room:null}};
  ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);vm.runInContext(code,ctx);
  mk('o-name').value=name;mk('o-num').value='7';
