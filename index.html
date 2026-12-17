@@ -1519,7 +1519,7 @@ function mkRelayRoom(){
  /* direct PC-to-PC link (WebRTC data channel) between each guest and the host: inputs and game states skip the relay server,
     which is often far away; the relay keeps carrying the lobby and is the fallback when a direct link cannot be made */
  const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
- const RTC=new Map(),noRTC=/[?&]nortc/.test(location.search)||typeof RTCPeerConnection!=='function';
+ const DCMAX=16000,RTC=new Map(),noRTC=/[?&]nortc/.test(location.search)||typeof RTCPeerConnection!=='function';
  const sig=(to,o)=>{o.f=ME;pub('/s/'+to,o)};
  function dcOpen(id){const c=id&&RTC.get(id);return !!(c&&c.dc&&c.dc.readyState==='open')}
  const dcSend=(id,o)=>{const c=RTC.get(id);if(!c||!c.dc||c.dc.readyState!=='open')return false;try{c.dc.send(JSON.stringify(o));return true}catch(e){return false}};
@@ -1530,7 +1530,7 @@ function mkRelayRoom(){
   dc.onopen=()=>{c.ok=1;for(const f of R.dcs)try{f(id,true)}catch(e){}emit()};
   dc.onclose=()=>{if(RTC.get(id)===c){rtcClose(id);R.fail[id]=Date.now()}for(const f of R.dcs)try{f(id,false)}catch(e){}};
   dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;const v=R.view.get(id);if(!v)return;
-   if(m.k==='i'&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now();emit()}
+   if(m.k==='i'&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now()}
    else if(m.k==='g'&&m.gm&&typeof m.gm==='object'&&!gmOld(v.pr.gm,m.gm)){v.pr.gm=m.gm;v.seen=Date.now();emit()}}}
  function mkPC(id){rtcClose(id);const pc=new RTCPeerConnection({iceServers:ICE}),c={pc,dc:null,q:[],rd:false,t:Date.now()};RTC.set(id,c);
   pc.onicecandidate=e=>{if(e.candidate)sig(id,{t:'c',c:e.candidate.toJSON?e.candidate.toJSON():e.candidate})};
@@ -1558,7 +1558,9 @@ function mkRelayRoom(){
   let m;try{m=JSON.parse(String(buf))}catch(e){return}
   if(!m||typeof m!=='object')return;
   if(kind==='h'){setTimeout(full,Math.random()*400);return}
-  if(kind==='i'){const v=R.view.get(id);if(v&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now();emit()}return}
+  /* inputs land in the peer's presence object the game already holds (NET.peers points at v.pr), so no peer-list rebuild is needed:
+     with 20 people the host gets hundreds of these a second */
+  if(kind==='i'){const v=R.view.get(id);if(v&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now()}return}
   if(kind!=='p'||!m.pa||typeof m.pa!=='object')return;
   let v=R.view.get(id);
   if(!v){if(!m.f){pub('/h/'+ME,{});return}v={ord:fin(m.o,9e12),pr:{},seen:0};R.view.set(id,v)}
@@ -1586,9 +1588,12 @@ function mkRelayRoom(){
   name:R.name,get stage(){return R.stage},get fails(){return R.fails},
   presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();const p=Object.assign({},patch);Object.assign(R.pr,p);
    if('i' in p){const i=p.i;delete p.i;if(i&&!(R.inTo&&dcSend(R.inTo,{k:'i',i})))pub('/i/'+ME,{i})}
-   if(p.gm&&typeof p.gm==='object'){let s1=null;for(const [,c] of RTC)if(c.dc&&c.dc.readyState==='open'){try{c.dc.send(s1=s1||JSON.stringify({k:'g',gm:p.gm}))}catch(e){}}
+   if(p.gm&&typeof p.gm==='object'){let s1=null,busy=false;
+    /* a link whose send buffer is still full (slow phone upload with many guests) skips this state instead of queueing an old one;
+       that guest then also gets every state from the relay */
+    for(const [,c] of RTC)if(c.dc&&c.dc.readyState==='open'){if(c.dc.bufferedAmount>DCMAX){busy=true;continue}try{c.dc.send(s1=s1||JSON.stringify({k:'g',gm:p.gm}))}catch(e){}}
     /* every guest gets it directly: the relay copy (for the lobby and as a fallback) can go out less often */
-    const now=Date.now();if(R.gmSlow&&now-R.lgm<400)delete p.gm;else R.lgm=now}
+    const now=Date.now();if(R.gmSlow&&!busy&&now-R.lgm<400)delete p.gm;else R.lgm=now}
    if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
   onPeers(cb){R.subs.push(cb);emit()},
   onConnection(cb){R.cons.push(cb);cb(R.up)},
@@ -1640,7 +1645,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 44':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 45':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1648,7 +1653,13 @@ function lobbyRender(){
  if(NET.room&&H0===me&&isTouch)$('lb-host').textContent+=' 사람이 많을 때는 컴퓨터로 들어온 사람이 방장(가장 먼저 입장)을 맡으면 모두 더 부드러워요.';
  let mine=null;
  for(const t of [0,1]){
-  const box=$('lb-'+t);if(!box)continue;box.textContent='';
+  const box=$('lb-'+t);if(!box)continue;
+  /* with many people the peer list changes several times a second: rebuild the seat buttons only when a seat really changed,
+     otherwise a tap on a phone can land on a button that was replaced in between and get lost */
+  let key=(NET.room?1:0)+'|'+(NET.dead?1:0);
+  for(let i=0;i<N;i++){const o=M[t+'-'+i];if(o&&o.peer===me)mine=[t,i];key+='|'+(o?(o.peer===me?'*':'')+o.peer+':'+nm(o):'')}
+  if(box.__k===key&&box.children.length===N)continue;
+  box.__k=key;box.textContent='';
   for(let i=0;i<N;i++){
    const o=M[t+'-'+i],bt=document.createElement('button');bt.type='button';
    const b=document.createElement('b');b.textContent=POS[i];const sp=document.createElement('span');
@@ -1877,7 +1888,7 @@ function clientStep(dt){
  if(now-NET.qT>500){NET.qT=now;let q=$('netq');if(!q){q=document.createElement('div');q.id='netq';q.style.cssText='position:absolute;right:8px;bottom:6px;z-index:6;font:600 11px/1.3 "Noto Sans KR",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.45);pointer-events:none';$('stage').appendChild(q)}
   q.style.display='';const ms=Math.round(NET.rtt+NET.D);q.textContent=(dco?'직접 연결':'중계 서버')+' · '+ms+'ms';q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;if(evN&&dco)NET.bu=2;
- if(evN||NET.bu>0||(mvN&&now-NET.lsT>=(dco?0:NET.seats&&NET.seats.length>8?60:45))||now-NET.lsT>=(dco?120:250)){if(!evN&&NET.bu>0)NET.bu--;
+ if(evN||NET.bu>0||(mvN&&now-NET.lsT>=(NET.seats&&NET.seats.length>8?(dco?33:60):(dco?0:45)))||now-NET.lsT>=(dco?120:250)){if(!evN&&NET.bu>0)NET.bu--;
   if(evN||mvN){NET.ic=NET.ic%999+1;NET.sendT[NET.ic]=now;const old=NET.ic-40;if(old>0)delete NET.sendT[old];else delete NET.sendT[old+999]}
   NET.les=NET.es;NET.lmk=mk;NET.lsT=now;
   netPres({i:{g:NET.gid,x:qx,y:qy,s:held.spr?1:0,p:held.pass?1:0,e:NET.ev.slice(),c:NET.ic}});
