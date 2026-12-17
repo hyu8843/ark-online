@@ -696,7 +696,7 @@ function passDown(a){
  press(a);
 }
 function passUp(a){
- if(S&&S.net==='client'){netEv('pu',a);if(S.pc&&S.pc.a===a)S.pc=null;return}
+ if(S&&S.net==='client'){netEv('pu',a);if(S.pc&&S.pc.a===a){const pw=S.pc.v;S.pc=null;localKick(()=>userPass(S.ctrl,a,pw))}return}
  if(!S||!S.pc||S.pc.a!==a)return;
  const pw=S.pc.v;S.pc=null;const p=S.ctrl;
  if(canKick(p))userPass(p,a,pw);
@@ -709,7 +709,7 @@ function shootDown(){
  S.charge=0;
 }
 function shootUp(){
- if(S&&S.net==='client'){netEv('su',held.cv?'cv':'');S.charge=-1;return}
+ if(S&&S.net==='client'){netEv('su',held.cv?'cv':'');if(S.charge>=0){const pw=Math.max(.04,S.charge),cv=!!held.cv;localKick(()=>shoot(S.ctrl,pw,userAim(S.ctrl),cv))}S.charge=-1;return}
  if(!S||S.charge<0)return;
  const pw=Math.max(.04,S.charge);S.charge=-1;
  const p=S.ctrl,b=S.b;
@@ -1201,8 +1201,9 @@ function noise(d,v,fq){
  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
  s.buffer=buf;f.type='lowpass';f.frequency.value=fq;g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start();
 }
+let MUTE=0;
 function snd(k){
- if(!AC||!sndOn)return;
+ if(MUTE||!AC||!sndOn)return;
  try{
   if(k==='kick'){noise(.06,.5,900);tone(110,.08,'sine',.25)}
   else if(k==='touch')noise(.03,.18,700);
@@ -1626,6 +1627,7 @@ function openLobby(){
 }
 function netLeave(){NET.st='off';NET.role=null;NET.gid=null;NET.gm=null;netPres({on:0,gm:null,i:null,tm:null,sl:null});NET.pk={tm:null,sl:null,pt:0};$('lobby').classList.add('hide')}
 function netToLobby(){
+ {const q=$('netq');if(q)q.style.display='none'}
  if(NET.role==='host')NET.ended[NET.gid]=1;
  NET.role=null;NET.gid=null;NET.gm=null;NET.endShown=false;S=null;
  netPres({gm:null,i:null});
@@ -1638,7 +1640,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 43':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 44':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1744,7 +1746,7 @@ function clientApply(g){
  if(Array.isArray(g.sc)){const sc=[fin(g.sc[0]),fin(g.sc[1])];if(sc[0]+sc[1]>S.score[0]+S.score[1])snd('goal');S.score=sc}
  S.gTeam=g.gt===0||g.gt===1?g.gt:null;S.gSc=S.ps[g.gs]||null;S.gSide=g.gd?1:0;
  S.ps.forEach((p,i)=>{const o=i*9;if(o+8>=P.length)return;const k=fin(P[o+6])/100,h=fin(P[o+7])/100;
-  if(k>(p.kT||0)+.05){p.kT=k;if(k>.2&&S.phase==='play')snd('kick')}if(h>(p.hdT||0)+.05)p.hdT=h});
+  if(k>(p.kT||0)+.05){p.kT=k;if(k>.2&&S.phase==='play'&&!(p===S.ctrl&&performance.now()-(NET.lkT||0)<1500))snd('kick')}if(h>(p.hdT||0)+.05)p.hdT=h});
  const r=g.rs;
  if(Array.isArray(r)&&['ko','ki','gk','ck','fk','pk'].includes(r[0])){const o=S.rs&&S.rs.type===r[0]?S.rs:{t:0,rt:0,hk:0};S.rs=Object.assign(o,{type:r[0],team:r[1]?1:0,tk:S.ps[r[2]]||null,ready:!!r[3],aa:r[4]==null?null:fin(r[4])/100,x:fin(r[5]),y:fin(r[6])})}else S.rs=null;
  if(Array.isArray(g.bn)&&g.bn[0]!==NET.lbn){NET.lbn=g.bn[0];banner(String(g.bn[1]).slice(0,40),String(g.bn[2]||'').slice(0,60),cl(fin(g.bn[3],1.2),.5,4))}
@@ -1772,15 +1774,35 @@ function clientInterp(now){
    return [fin(a[0])+(fin(b[0])-fin(a[0]))*u,fin(a[1])+(fin(b[1])-fin(a[1]))*u,Math.max(0,fin(a[2])+(fin(b[2])-fin(a[2]))*u)]}
  };
 }
+/* guest: a pass or shot shows the moment the key comes up. The real kick runs on the guest's copy of the game (sound off), its ball
+   velocity is kept, everything it touched is put back, and that ball rolls locally until the host's kick reaches the screen */
+function localKick(fn){
+ const b=S.b,me=S.ctrl;if(!me||S.phase!=='play'||b.own!==me)return;
+ const sb=Object.assign({},b),sp=S.ps.map(p=>[p,p.cool,p.hold,p.gkh,p.kT,p.run,p.rx,p.ry,p.fx,p.fy]),sv=[S.phase,S.rs,S.ctrl,S.ctrlHold,S.st&&S.st.sh?S.st.sh.slice():null,S.pt];
+ let L=null;MUTE=1;
+ try{fn();if(b.own!==me)L={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,sk:b.shot?(b.sk||K*.35):K,cv:b.cvT>0&&b.cvk===b.kn?{x:b.cvx,y:b.cvy,T:b.cvT}:null}}catch(e){}
+ MUTE=0;
+ for(const k in b)if(!(k in sb))delete b[k];Object.assign(b,sb);
+ for(const z of sp){const p=z[0];p.cool=z[1];p.hold=z[2];p.gkh=z[3];p.kT=z[4];p.run=z[5];p.rx=z[6];p.ry=z[7];p.fx=z[8];p.fy=z[9]}
+ S.phase=sv[0];S.rs=sv[1];S.ctrl=sv[2];S.ctrlHold=sv[3];if(sv[4])S.st.sh=sv[4];S.pt=sv[5];
+ if(!L)return;
+ L.t=performance.now();NET.lk=L;NET.lkT=L.t;NET.bo=null;me.kT=.32;snd('kick');
+}
+function lbStep(L,dt){
+ if(L.cv&&L.cv.T>0){const u=Math.min(dt,L.cv.T);L.vx+=L.cv.x*u;L.vy+=L.cv.y*u;L.cv.T-=dt}
+ if(L.z>0||L.vz>0){L.vz-=G*dt;L.z+=L.vz*dt;const k=Math.exp(-KA*dt);L.vx*=k;L.vy*=k;if(L.z<=0){L.z=0;if(L.vz<-70){L.vz=-L.vz*.45;L.vx*=.82;L.vy*=.82}else L.vz=0}}
+ else{const k=Math.exp(-L.sk*dt);L.vx*=k;L.vy*=k;if(hyp(L.vx,L.vy)<12)L.vx=L.vy=0}
+ L.x+=L.vx*dt;L.y+=L.vy*dt;
+}
 function predStep(st,h,own,sta){
- const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=(run?uspr(sta):RUN)*(own?(run?.95:.9):1);
+ const dtt=h[4]*TEMPO,run=h[3]&&sta>.03&&hyp(h[1],h[2])>.1,sp=h[5]||(run?uspr(sta):RUN)*(own?(run?.95:.9):1);
  let ax=h[1]*sp-st.vx,ay=h[2]*sp-st.vy;const al=hyp(ax,ay),m=ACC*dtt*(run?1.7:1.35);if(al>m){ax*=m/al;ay*=m/al}
  st.vx+=ax;st.vy+=ay;st.x=cl(st.x+st.vx*dtt,-24,W+24);st.y=cl(st.y+st.vy*dtt,-18,H+18);
 }
 function clientStep(dt){
  const g=NET.gm;if(!S||!g)return;
  const now=performance.now(),me=S.ctrl,mi=S.ps.indexOf(me);
- if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0}
+ if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0}
  let fresh=false;
  if(g.sq!==NET.lsq){NET.lsq=g.sq;NET.rt=0;NET.snapT=now;fresh=true;clientApply(g);if(!S)return;
   const c=Array.isArray(g.ak)?fin(g.ak[mi]):0;
@@ -1798,14 +1820,16 @@ function clientStep(dt){
  S.in={dx,dy};memDir(dx,dy);
  {const bb=S.b;if(held.pass&&S.phase==='play'&&me&&bb.own!==me&&!(bb.own&&bb.own.team===me.team)){const tg=bb.own||bb,ax=tg.x-me.x,ay=tg.y-me.y,al=hyp(ax,ay);if(al>8){dx=ax/al;dy=ay/al}else dx=dy=0}}
  const qx=Math.round(dx*10)*10,qy=Math.round(dy*10)*10;
- NET.hist.push([now,qx/100,qy/100,held.spr?1:0,dt]);while(NET.hist.length&&now-NET.hist[0][0]>1600)NET.hist.shift();
+ {const bb=S.b;let hx=qx/100,hy=qy/100,hr=held.spr?1:0,hs=0;
+  if(me&&S.phase==='play'&&!bb.own&&bb.tgt===me&&(bb.ap||hyp(hx,hy)<.3)){const ip=bb.ap===1?apPt():icpt(me),ax=ip.x-me.x,ay=ip.y-me.y,al=hyp(ax,ay);if(al>6){hx=ax/al;hy=ay/al;hr=1;hs=Math.min(SPR*1.08,al*7)}else{hx=hy=0;hr=0}}
+  NET.hist.push([now,hx,hy,hr,dt,hs])}while(NET.hist.length&&now-NET.hist[0][0]>1600)NET.hist.shift();
  NET.rt+=dt;const a=Math.min(NET.rt,.2)*TEMPO,P=Array.isArray(g.p)?g.p:[],k=Math.min(1,dt*12);
  if(NET.om!==null&&NET.lg.length){const mn=Math.min(...NET.lg);NET.om+=(mn-NET.om)*Math.min(1,dt*1.5);NET.D+=((NET.Dt||120)-NET.D)*Math.min(1,dt*.8)}
  const IP=clientInterp(now);
  const B=Array.isArray(g.b)?g.b:[W/2,H/2,0,0,0,0,-1,-1,0,0],b=S.b;
  b.own=S.ps[B[6]]||null;b.tgt=S.ps[B[7]]||null;
  const mo=mi*9,mfl=fin(P[mo+5]);
- const pred=mi>=0&&mo+8<P.length&&S.phase==='play'&&!(mfl&2)&&!(mfl&4)&&!(!b.own&&b.tgt===me);
+ const pred=mi>=0&&mo+8<P.length&&S.phase==='play'&&!(mfl&2)&&!(mfl&4);
  if(NET.pw&&!pred)NET.pb=.3;NET.pw=pred;if(NET.pb>0)NET.pb-=dt;
  S.ps.forEach((p,i)=>{const o=i*9;if(o+8>=P.length)return;
   if(!(pred&&p===me)){
@@ -1833,7 +1857,13 @@ function clientStep(dt){
  const BI=IP&&IP.b(),air=B[2]>0||B[5]>0;let tx,ty,tz;
  if(BI){tx=BI[0];ty=BI[1];tz=BI[2]}else{tx=fin(B[0])+fin(B[3])*a;ty=fin(B[1])+fin(B[4])*a;tz=Math.max(0,fin(B[2])+(air?fin(B[5])*a-.5*G*a*a:0))}
  const kb=Math.min(1,dt*20);
- if(pred&&b.own===me){b.x=me.x+(fin(B[0])-fin(P[mo]));b.y=me.y+(fin(B[1])-fin(P[mo+1]));b.z=tz}
+ if(NET.lk){const L=NET.lk,age=now-L.t,gone=fin(B[6],-1)!==mi;lbStep(L,dt*TEMPO);
+  if(age>1500||(!gone&&age>NET.rtt+NET.D+350))NET.lk=null;
+  else if(gone&&age>NET.rtt+NET.D+80){NET.bo={x:L.x-tx,y:L.y-ty,z:L.z-tz};NET.lk=null}
+  else{b.x=L.x;b.y=L.y;b.z=L.z;b.own=null}}
+ if(NET.bo){const d=Math.exp(-dt*7);NET.bo.x*=d;NET.bo.y*=d;NET.bo.z*=d;if(Math.abs(NET.bo.x)+Math.abs(NET.bo.y)>150)NET.bo=null;else{tx+=NET.bo.x;ty+=NET.bo.y;tz=Math.max(0,tz+NET.bo.z)}}
+ if(NET.lk){}
+ else if(pred&&b.own===me){b.x=me.x+(fin(B[0])-fin(P[mo]));b.y=me.y+(fin(B[1])-fin(P[mo+1]));b.z=tz}
  else if(Math.abs(tx-b.x)+Math.abs(ty-b.y)>120){b.x=tx;b.y=ty;b.z=tz}else{b.x+=(tx-b.x)*kb;b.y+=(ty-b.y)*kb;b.z+=(tz-b.z)*kb}
  b.vx=fin(B[3]);b.vy=fin(B[4]);b.vz=fin(B[5]);b.shot=!!B[8];b.ap=B[9]===1||B[9]===2?B[9]:0;
  if(S.charge>=0)S.charge=Math.min(1,S.charge+dt*TEMPO*1.05);
@@ -1844,6 +1874,8 @@ function clientStep(dt){
  const rm=NET.room,dco=!!(rm&&rm.dcOpen&&rm.dcOpen(NET.hostP));
  if(rm&&rm.rtcTo&&NET.hostP&&now-NET.rtcT>1000){NET.rtcT=now;rm.rtcTo(NET.hostP)}
  if(dco&&!NET.dcShown){NET.dcShown=1;banner('방장과 직접 연결됐어요','조작이 더 빨라져요',1.4)}
+ if(now-NET.qT>500){NET.qT=now;let q=$('netq');if(!q){q=document.createElement('div');q.id='netq';q.style.cssText='position:absolute;right:8px;bottom:6px;z-index:6;font:600 11px/1.3 "Noto Sans KR",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.45);pointer-events:none';$('stage').appendChild(q)}
+  q.style.display='';const ms=Math.round(NET.rtt+NET.D);q.textContent=(dco?'직접 연결':'중계 서버')+' · '+ms+'ms';q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;if(evN&&dco)NET.bu=2;
  if(evN||NET.bu>0||(mvN&&now-NET.lsT>=(dco?0:NET.seats&&NET.seats.length>8?60:45))||now-NET.lsT>=(dco?120:250)){if(!evN&&NET.bu>0)NET.bu--;
   if(evN||mvN){NET.ic=NET.ic%999+1;NET.sendT[NET.ic]=now;const old=NET.ic-40;if(old>0)delete NET.sendT[old];else delete NET.sendT[old+999]}
