@@ -954,6 +954,7 @@ function ai(p,dt){
   setT(p,s.x+Math.sin(cl0)*14,s.y+Math.cos(cl0*.8)*20,dst(p,s)>90);return;
  }
  if(att&&S.phase==='play'){
+  if(o&&o!==p){const bs=boxRun(p,o);if(bs){const cl1=S.t*1.6+p.ph,d=hyp(bs.x-p.x,bs.y-p.y);p.run=0;setT(p,bs.x+Math.sin(cl1)*10,bs.y+Math.cos(cl1)*14,d>60,d>160?1.08:1);return}}
   if(p.run>0){if(dst(p,{x:p.rx,y:p.ry})<25)p.run=0;else{setT(p,p.rx,p.ry,true);return}}
   if(o&&p.i>=5&&p.rank>=1&&p.rank<=2){const sp=spreadT(p,...Object.values(supSpot(p,o,s)),o);setT(p,sp.x,sp.y,dst(p,sp)>70);return}
   const ox=(an.x-ownX(p.team))*f/W;
@@ -966,6 +967,19 @@ function ai(p,dt){
  setT(p,gx+Math.sin(cl0)*22,s.y+Math.cos(cl0*.8)*28,hyp(gx-p.x,s.y-p.y)>110);
 }
 /* attacking: keep apart from teammates and give the ball carrier room, so there is always someone to pass to */
+/* a teammate carrying the ball down a wing near the box: three AI mates attack the near post, far post and penalty spot, so a cross has someone to find */
+function boxSpots(o){const f=fdir(o.team),gx=oppX(o.team),sd=o.y<H/2?-1:1;
+ return [{x:gx-f*85,y:H/2+sd*70},{x:gx-f*115,y:H/2-sd*95},{x:gx-f*215,y:H/2-sd*15}]}
+function boxRun(p,o){
+ const f=fdir(o.team);if((oppX(o.team)-o.x)*f>W*.4||Math.abs(o.y-H/2)<200){if(S.box&&S.box.o===o)S.box=null;return null}
+ let B=S.box;
+ if(!B||B.o!==o||S.t-B.t>.8){const sp=boxSpots(o),used=new Set(),m=new Map();
+  for(let k=0;k<3;k++){let bq=null,bd=1e9;for(const q of S.ps){if(q.team!==o.team||q===o||q.gk||q.i<5||used.has(q)||hc(q))continue;const d=hyp(q.x-sp[k].x,q.y-sp[k].y);if(d<bd){bd=d;bq=q}}
+   if(bq){used.add(bq);m.set(bq,k)}}
+  B=S.box={o,t:S.t,m}}
+ const k=B.m.get(p);if(k===undefined)return null;
+ return boxSpots(o)[k];
+}
 function spreadT(p,x,y,o){
  for(let it=0;it<2;it++)for(const q of S.ps){if(q===p||q.team!==p.team||q.gk)continue;
   const R=q===o?160:125,dx=x-q.x,dy=y-q.y,d=hyp(dx,dy);
@@ -1030,7 +1044,9 @@ function ballUpd(dt){
  }
  if((b.ap===1||(!b.ap&&b.z<=0&&b.tgT>0))&&b.tgt&&b.tgt.team===b.lt&&!b.shot&&!b.own){
   const q=b.tgt,tx=q.x-b.x,ty=q.y-b.y,d=hyp(tx,ty),sp=hyp(b.vx,b.vy);
-  if(d>3){const a0=sp>1?Math.atan2(b.vy,b.vx):Math.atan2(ty,tx);let da=Math.atan2(ty,tx)-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
+  let da0=0;if(sp>40){da0=Math.atan2(ty,tx)-Math.atan2(b.vy,b.vx);da0=Math.abs(Math.atan2(Math.sin(da0),Math.cos(da0)))}
+  if(da0>1.2){b.ap=0;b.tgT=0}
+  else if(d>3){const a0=sp>1?Math.atan2(b.vy,b.vx):Math.atan2(ty,tx);let da=Math.atan2(ty,tx)-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
    const mx=(b.ap?(d<60?6:3):(d<60?4:1.6))*dt;da=cl(da,-mx,mx);const ns=b.z>0?sp:Math.max(sp,Math.min(170,70+d*1.3));
    b.vx=Math.cos(a0+da)*ns;b.vy=Math.sin(a0+da)*ns;
    if(b.z>0&&ns>1){const th=Math.max(.15,d/ns),vw=(8-b.z+.5*G*th*th)/th;b.vz+=(vw-b.vz)*Math.min(1,dt*3)}}
@@ -1089,7 +1105,7 @@ function possess(){
   if(b.z>20)p.hdT=.35;
   if(opp&&b.ap&&b.tgt&&b.tgt.team!==p.team&&rel>60&&Math.random()<(b.z>30?(b.ap===1?.6:.45):.12)){p.cool=.06;continue}
   if(opp&&b.tgt&&b.tgt.team!==p.team&&!b.shot){const nr=dst(b.tgt,b)<40;if(Math.random()<(nr?.45:rel>700?.2:.08)){p.cool=nr?.15:.06;continue}}
-  if(!opp&&(b.tgt===p||rel<900)){take(p);return}
+  if(!opp&&(b.tgt===p||rel<1200)){take(p);return}
   if(rel>820){if(Math.random()<.6){deflect(p,false);return}p.cool=.08;continue}
   if(rel>520&&Math.random()<.2){deflect(p,false);return}
   take(p);return;
@@ -1569,7 +1585,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 40':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 41':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
