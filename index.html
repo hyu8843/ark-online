@@ -416,13 +416,22 @@ function afterKick(p){
  else if(p.gk&&S.ctrlHold&&S.ctrl===p)giveBack();
  snd('kick');
 }
-function kickTo(p,tx,ty,vend,lob,err){
+/* where a ground ball aimed from (bx,by) at (tx,ty) and still going v there would stop: pull the aim in so that is inside the lines */
+function keepIn(bx,by,tx,ty,v){
+ const M=40,I=M+22;tx=cl(tx,I,W-I);ty=cl(ty,I,H-I);
+ const dx=tx-bx,dy=ty-by,d=hyp(dx,dy);if(d<1)return {x:tx,y:ty,v:0};
+ const ux=dx/d,uy=dy/d;let L=1e9;
+ if(ux>1e-3)L=Math.min(L,(W-M-bx)/ux);else if(ux<-1e-3)L=Math.min(L,(M-bx)/ux);
+ if(uy>1e-3)L=Math.min(L,(H-M-by)/uy);else if(uy<-1e-3)L=Math.min(L,(M-by)/uy);
+ return {x:tx,y:ty,v:Math.max(0,Math.min(v,(Math.max(d,L)-d)*K))};
+}
+function kickTo(p,tx,ty,vend,lob,err,ground){
  const b=S.b;
  const dx=tx-b.x,dy=ty-b.y,d=hyp(dx,dy)||1;
  const a=Math.atan2(dy,dx)+(err?(Math.random()-.5)*2*err/Math.max(d,120):0);
  let sp;
  if(lob){b.vz=125+d*.13;const T=2*b.vz/G;sp=d/T/((1-Math.exp(-KA*T))/(KA*T));b.z=2}
- else if(d>420){sp=Math.min(800,330+d*.62);const T=d/sp*.92;b.vz=G*T/2*.92;b.z=2}
+ else if(d>420&&!ground){sp=Math.min(800,330+d*.62);const T=d/sp*.92;b.vz=G*T/2*.92;b.z=2}
  else{sp=vend+K*d;b.vz=0}
  sp=Math.min(sp,lob?860:860);
  b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;b.shot=false;
@@ -444,8 +453,10 @@ function passTo(p,q,type,dx=0,dy=0,pw=-1){
   tx=p.x+ax*r;ty=p.y+ay*r;vend=60;
  }
  tx=cl(tx,12,W-12);ty=cl(ty,12,H-12);
+ /* a through ball stays on the grass and stops inside the lines: aim well inside them and let it roll out no further than the touchline margin */
+ if(type==='thru'){const k=keepIn(S.b.x,S.b.y,tx,ty,vend);tx=k.x;ty=k.y;vend=k.v;if(q){q.rx=cl(tx,20,W-20);q.ry=cl(ty,20,H-20)}}
  if(lob&&q&&crossWide(p)&&inArea(q.x,q.y,1-p.team)){crossKick(p,q);return}
- kickTo(p,tx,ty,vend,lob,isH(p)?1.5:p.q.acc*.45);
+ kickTo(p,tx,ty,vend,lob,isH(p)?1.5:p.q.acc*.45,type==='thru');
  b.ap=q&&isH(p)?(type==='thru'?2:1):0;b.tgt=q;b.tgT=q?(b.ap?3.5:2.2):0;
  if(q&&q.team===0&&MODE()==='switch'&&!q.gk)S.ctrl=q;
 }
@@ -791,10 +802,12 @@ function lane(p,q,noGK){
  for(const o of S.ps)if(o.team!==p.team&&!(noGK&&o.gk))m=Math.min(m,segD(o.x,o.y,p.x,p.y,q.x,q.y));
  return m;
 }
-/* cross: a lower, quicker ball that comes down to head height (z~30) right where the runner will be */
+/* cross: a quick ball that comes down right where the runner will be. Same flight time (so same pace) as a ball landing at head height (z 34),
+   but kicked steeper so it arrives at z 46: above a defender's reach (44) for most of the way, still within the runner's (54) */
 function crossKick(p,q){
- const b=S.b,HZ=34;let tx=q.x,ty=q.y,vz=190,T=.7,d=1;
+ const b=S.b,HZ=34,HA=46;let tx=q.x,ty=q.y,vz=190,T=.7,d=1;
  for(let i=0;i<3;i++){d=hyp(tx-b.x,ty-b.y)||1;vz=Math.max(190,100+d*.16);T=(vz+Math.sqrt(Math.max(0,vz*vz-2*G*HZ)))/G;tx=cl(q.x+q.vx*T*.5,12,W-12);ty=cl(q.y+q.vy*T*.5,12,H-12)}
+ vz=(HA+G*T*T/2)/T;
  const sp=Math.min(980,d*KA/(1-Math.exp(-KA*T))),a=Math.atan2(ty-b.y,tx-b.x)+(Math.random()-.5)*2*(isH(p)?2:p.q.acc*.5)/Math.max(d,120);
  b.z=2;b.vz=vz;b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;b.shot=false;
  afterKick(p);
@@ -887,14 +900,17 @@ function aiGK(p,dt){
   const ip=icpt(p);if(inGkZ(ip.x,ip.y,p.team)){setT(p,ip.x,ip.y,true);return}
  }
  const o=b.own;let R=22;
- /* an opponent dribbling into the penalty box: step out to close the angle, never past the box, dive when close */
+ /* an opponent dribbling into the penalty box: stay in the six-yard box and cut the angle from there.
+    Come a little past it only when he is close and nobody of ours stands between him and the goal; dive when close */
  if(o&&o.team!==p.team&&!(o.gkh>0)&&S.phase==='play'){
   const d=hyp(o.x-gx,o.y-gy),dp=dst(p,o),od=(o.x-gx)*f;
   if(inArea(o.x,o.y,p.team)&&od>0){
-   const ax=gx-o.x,ay=gy-o.y,al=hyp(ax,ay)||1,k=dp>70?Math.min(60,al*.35):0;
+   const ax=gx-o.x,ay=gy-o.y,al=hyp(ax,ay)||1;
+   const cov=S.ps.some(q=>q.team===p.team&&!q.gk&&!(q.stun>0)&&segD(q.x,q.y,o.x,o.y,gx,gy)<34&&(q.x-gx)*f<od),oneOn=!cov&&d<GAD+90;
+   const k=dp>70?Math.min(oneOn?60:30,al*.35):0;
    let tx=o.x+ax/al*k,ty=o.y+ay/al*k;
-   const lim=Math.min(PBD-50,Math.max(GAD*.5,od-14));
-   tx=gx+f*cl((tx-gx)*f,6,lim);ty=cl(ty,gy-PBH+40,gy+PBH-40);
+   const deep=oneOn?GAD+35:GAD-12,lim=Math.max(6,Math.min(deep,od-14)),wy=oneOn?GAH+30:GAH-16;
+   tx=gx+f*cl((tx-gx)*f,6,lim);ty=cl(ty,gy-wy,gy+wy);
    setT(p,tx,ty,true,dp<160?1.25:1.1);
    if(dp<PR*2+16&&p.tkCd<=0&&p.stun<=0){
     p.tkCd=.55;p.tkT=.2;
@@ -1061,7 +1077,8 @@ function ballUpd(dt){
   else if(d>3){const a0=sp>1?Math.atan2(b.vy,b.vx):Math.atan2(ty,tx);let da=Math.atan2(ty,tx)-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
    const mx=(b.ap?(d<60?6:3):(d<60?4:1.6))*dt;da=cl(da,-mx,mx);const ns=b.z>0?sp:Math.max(sp,Math.min(170,70+d*1.3));
    b.vx=Math.cos(a0+da)*ns;b.vy=Math.sin(a0+da)*ns;
-   if(b.z>0&&ns>1){const th=Math.max(.15,d/ns),vw=(8-b.z+.5*G*th*th)/th;b.vz+=(vw-b.vz)*Math.min(1,dt*3)}}
+   /* a cross keeps coming down to head height at the runner, not to his feet (which flattened it into the defenders) */
+   if(b.z>0&&ns>1){const th=Math.max(.15,d/ns),hz=b.hp&&b.hp.kn===b.kn?46:8,vw=(hz-b.z+.5*G*th*th)/th;b.vz+=(vw-b.vz)*Math.min(1,dt*3)}}
  }
  if(b.cvT>0&&b.cvk===b.kn){const u=Math.min(dt,b.cvT);b.vx+=b.cvx*u;b.vy+=b.cvy*u;b.cvT-=dt}
  const px=b.x;
@@ -1142,10 +1159,10 @@ function goal(team){
  const b=S.b;S.score[team]++;S.gTeam=team;
  /* a shot the keeper or a defender only parried in still belongs to the shooter, not an own goal */
  const sc=b.lt===team&&b.last?b.last:(b.shP&&b.shP.team===team&&b.shK===b.kn?b.shP:null);
- S.phase='goal';S.gt=2.8;S.nextKO=1-team;b.own=null;S.gSc=sc;S.gSide=b.x<W/2?0:1;
+ S.phase='goal';S.gt=4;S.nextKO=1-team;b.own=null;S.gSc=sc;S.gSide=b.x<W/2?0:1;
  const who=sc?`${sc.num} ${sc.name}`:'자책골';
  S.log.push({m:minute(),team,who});
- banner('골!',`${TEAMS[team].name} · ${who}`,2.6);snd('goal');
+ banner('골!',`${TEAMS[team].name} · ${who}`,3.4);snd('goal');
 }
 function minute(){return Math.min(40,Math.floor(S.t/S.len*40))}
 
@@ -1658,7 +1675,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 48':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 49':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2184,7 +2201,7 @@ function render3D(dt){
   while(R.th.length>R.trail.length)R.th.shift();
   R.trail.forEach((t,i)=>{const q=R.th[R.th.length-1-i];if(!q||i===0||R.lq){t.visible=false;return}t.visible=true;t.position.set(q[0],q[1],q[2]);const f=1-i/R.trail.length;t.scale.setScalar(.35+.6*f);t.material.opacity=.16*f});
   // net bulge + crowd + confetti
-  const gp=S.phase==='goal',gtm=gp?2.8-S.gt:9;
+  const gp=S.phase==='goal';R.gT=gp?(R.gT||0)+dt:0;const gtm=gp?R.gT:9;
   R.nets.forEach((n,side)=>{const amp=(gp&&S.gSide===side)?n.o*13*Math.exp(-gtm*1.8)*Math.abs(Math.cos(gtm*9)):0;if(amp===n.last)return;n.last=amp;const pa=n.geo.attributes.position;for(let k=0;k<pa.count;k++)pa.setZ(k,amp*n.w[k]);pa.needsUpdate=true});
   R.crowd.forEach((t,i)=>{t.offset.y=gp?Math.abs(Math.sin(R.clock*7+i*1.7))*.006:0});
   if(gp&&!R.cf.on&&R.cfx){R.cf.on=true;const cx0=S.gSide?W/2:-W/2,col=new T.Color(TEAMS[S.gTeam].c),wh=new T.Color(0xffffff),pa=R.cf.geo.attributes.position,ca=R.cf.geo.attributes.color;for(let k=0;k<pa.count;k++){R.cf.v[k]=[rnd(-60,60)-(S.gSide?120:-120)*Math.random(),rnd(-20,60),rnd(-90,90)];pa.setXYZ(k,cx0+rnd(-40,40),rnd(120,240),rnd(-120,120));const c=Math.random()<.65?col:wh;ca.setXYZ(k,c.r,c.g,c.b)}ca.needsUpdate=true}
@@ -2199,8 +2216,10 @@ function render3D(dt){
  if(R.cam.fov!==fov){R.cam.fov=fov;R.cam.updateProjectionMatrix()}
  let fx=(b.x-W/2)*(near?.96:.9),fz=(b.y-H/2)*(near?.78:.68);
  if(S&&S.phase==='play'){fx+=cl((b.vx||0)*.18,-90,90);fz+=cl((b.vy||0)*.06,-25,25)}
- if(S&&S.phase==='goal'&&S.gt<2.5){const q=S.gSc||b;fx=q.x-W/2;fz=q.y-H/2+10;h*=.52;dd*=.52}
- const k=1-Math.exp(-dt*3.2);
+ /* goal: first stay on the ball in the net, then glide slowly over to the scorer (timed here, so a guest sees the same) */
+ let kr=3.2;
+ if(S&&S.phase==='goal'){const t=R.gT||0;if(t<1.5){h*=.85;dd*=.85;kr=2.4}else{const q=S.gSc||b;fx=q.x-W/2;fz=q.y-H/2+10;h*=.52;dd*=.52;kr=.6+Math.min(1,(t-1.5)/1.2)*.9}}
+ const k=1-Math.exp(-dt*kr);
  R.ct.x+=(fx-R.ct.x)*k;R.ct.z+=(fz-R.ct.z)*k;R.ch+=(h-R.ch)*k;R.cd+=(dd-R.cd)*k;
  R.cam.position.set(R.ct.x,R.ch,R.ct.z+R.cd);R.sun.position.set(R.ct.x-260,820,R.ct.z+380);R.sun.target.position.set(R.ct.x,0,R.ct.z);R.cam.lookAt(R.ct.x,0,R.ct.z-25*R.cd/600);
  R.rd.render(R.sc,R.cam);
