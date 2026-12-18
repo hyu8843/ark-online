@@ -1658,7 +1658,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 47':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 48':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1787,7 +1787,7 @@ function clientInterp(now){
  if(!A){A=sb[0];Bq=null}
  const ex=Bq?0:Math.min(.3,Math.max(0,(rt-A.ht)/1000))*TEMPO,u=Bq?cl((rt-A.ht)/Math.max(1,Bq.ht-A.ht),0,1):0;
  const ang=(x,y)=>{let d=y-x;d=Math.atan2(Math.sin(d),Math.cos(d));return x+d*u};
- return {
+ return {A,rt,
   p(i){const o=i*9,a=A.P,b=Bq&&Bq.P;
    if(!b||o+8>=b.length){return [fin(a[o])+fin(a[o+2])*ex,fin(a[o+1])+fin(a[o+3])*ex,fin(a[o+2]),fin(a[o+3]),fin(a[o+4])/100]}
    const ax=fin(a[o]),ay=fin(a[o+1]),bx=fin(b[o]),by=fin(b[o+1]);
@@ -1813,6 +1813,10 @@ function localKick(fn){
  if(!L)return;
  L.t=performance.now();NET.lk=L;NET.lkT=L.t;NET.bo=null;me.kT=.32;snd('kick');
 }
+/* a free ball on the guest rolls on from the newest host state with the same physics to the shown moment, instead of straight lines
+   between states 50ms apart (bent at every state, and pulled back whenever one came late). A newer state only moves an offset that fades */
+function ballAt(Bs,ms){const L={x:fin(Bs[0]),y:fin(Bs[1]),z:fin(Bs[2]),vx:fin(Bs[3]),vy:fin(Bs[4]),vz:fin(Bs[5]),sk:Bs[8]?K*.35:K,cv:null};
+ let t=Math.min(.6,Math.max(0,ms/1000))*TEMPO;while(t>1e-4){const h=Math.min(1/60,t);lbStep(L,h);t-=h}return L}
 function lbStep(L,dt){
  if(L.cv&&L.cv.T>0){const u=Math.min(dt,L.cv.T);L.vx+=L.cv.x*u;L.vy+=L.cv.y*u;L.cv.T-=dt}
  if(L.z>0||L.vz>0){L.vz-=G*dt;L.z+=L.vz*dt;const k=Math.exp(-KA*dt);L.vx*=k;L.vy*=k;if(L.z<=0){L.z=0;if(L.vz<-70){L.vz=-L.vz*.45;L.vx*=.82;L.vy*=.82}else L.vz=0}}
@@ -1833,7 +1837,7 @@ function predStep(st,h,own,sta){
 function clientStep(dt){
  const g=NET.gm;if(!S||!g)return;
  const now=performance.now(),me=S.ctrl,mi=S.ps.indexOf(me);
- if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0;NET.lead=0}
+ if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0;NET.lead=0;NET.bof=null;NET.bsrc='';NET.bA=null}
  let fresh=false;
  if(g.sq!==NET.lsq){NET.lsq=g.sq;NET.rt=0;NET.snapT=now;fresh=true;clientApply(g);if(!S)return;
   const c=Array.isArray(g.ak)?fin(g.ak[mi]):0;
@@ -1889,15 +1893,24 @@ function clientStep(dt){
  }else{NET.co=null;NET.mf=null;NET.ls=null}
  const BI=IP&&IP.b(),air=B[2]>0||B[5]>0;let tx,ty,tz;
  if(BI){tx=BI[0];ty=BI[1];tz=BI[2]}else{tx=fin(B[0])+fin(B[3])*a;ty=fin(B[1])+fin(B[4])*a;tz=Math.max(0,fin(B[2])+(air?fin(B[5])*a-.5*G*a*a:0))}
- const kb=Math.min(1,dt*20);
+ let src='i';
+ if(IP&&IP.A&&Array.isArray(IP.A.B)&&fin(IP.A.B[6],-1)<0){const A=IP.A,L=ballAt(A.B,IP.rt-A.ht);tx=L.x;ty=L.y;tz=L.z;src=A;
+  const A0=NET.bA,o=NET.bof;if(A0&&A0!==A&&o&&NET.bsrc==='f'){const q=ballAt(A0.B,IP.rt-A0.ht);o.x+=q.x-tx;o.y+=q.y-ty;o.z+=q.z-tz}}
  if(NET.lk){const L=NET.lk,age=now-L.t,gone=fin(B[6],-1)!==mi;lbStep(L,dt*TEMPO);
   if(age>1500||(!gone&&age>NET.rtt+NET.D+350))NET.lk=null;
   else if(gone&&age>NET.rtt+NET.D-(NET.lead||0)+80){NET.bo={x:L.x-tx,y:L.y-ty,z:L.z-tz};NET.lk=null}
   else{b.x=L.x;b.y=L.y;b.z=L.z;b.own=null}}
  if(NET.bo){const d=Math.exp(-dt*7);NET.bo.x*=d;NET.bo.y*=d;NET.bo.z*=d;if(Math.abs(NET.bo.x)+Math.abs(NET.bo.y)>150)NET.bo=null;else{tx+=NET.bo.x;ty+=NET.bo.y;tz=Math.max(0,tz+NET.bo.z)}}
- if(NET.lk){}
- else if(pred&&b.own===me){b.x=me.x+(fin(B[0])-fin(P[mo]));b.y=me.y+(fin(B[1])-fin(P[mo+1]));b.z=tz}
- else if(Math.abs(tx-b.x)+Math.abs(ty-b.y)>120){b.x=tx;b.y=ty;b.z=tz}else{b.x+=(tx-b.x)*kb;b.y+=(ty-b.y)*kb;b.z+=(tz-b.z)*kb}
+ const md=src==='i'?'i':'f';
+ if(NET.lk)NET.bsrc='x';
+ else if(pred&&b.own===me){b.x=me.x+(fin(B[0])-fin(P[mo]));b.y=me.y+(fin(B[1])-fin(P[mo+1]));b.z=tz;NET.bsrc='x'}
+ else{let o=NET.bof;
+  /* the way the ball is worked out changed (kicked, picked up): keep the drawn ball where it is and fade the difference */
+  if(!o||NET.bsrc!==md)o=NET.bof={x:b.x-tx,y:b.y-ty,z:b.z-tz};
+  const d=Math.exp(-dt*(md==='i'?12:7));o.x*=d;o.y*=d;o.z*=d;
+  if(Math.abs(o.x)+Math.abs(o.y)>260){o.x=o.y=o.z=0}
+  b.x=tx+o.x;b.y=ty+o.y;b.z=Math.max(0,tz+o.z);NET.bsrc=md}
+ NET.bA=md==='f'?src:null;
  b.vx=fin(B[3]);b.vy=fin(B[4]);b.vz=fin(B[5]);b.shot=!!B[8];b.ap=B[9]===1||B[9]===2?B[9]:0;
  if(S.charge>=0)S.charge=Math.min(1,S.charge+dt*TEMPO*1.05);
  if(S.pc){if(!canKick(S.ctrl))S.pc=null;else S.pc.v=Math.min(1,S.pc.v+dt*TEMPO*1.4)}
