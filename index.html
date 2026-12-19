@@ -1532,7 +1532,7 @@ function mkRelayRoom(){
  let isub=false;const syncSub=()=>{const want=!!R.pr.gm&&R.up,c=R.cl;if(!c||want===isub)return;isub=want;try{want?c.subscribe(T+'/i/+',{qos:0}):c.unsubscribe(T+'/i/+')}catch(e){}};
  const setUp=v=>{if(R.up===v)return;R.up=v;for(const f of R.cons)try{f(v)}catch(e){}emit()};
  const pub=(sub,obj)=>{const c=R.cl;if(!c||!R.up)return;try{c.publish(T+sub,JSON.stringify(obj),{qos:0})}catch(e){}};
- const full=()=>{const pa=Object.assign({},R.pr);delete pa.i;pub('/p/'+ME,{o:R.ord,f:1,pa});if(R.pr.i&&!dcOpen(R.inTo))pub('/i/'+ME,{i:R.pr.i})};
+ const full=()=>{const pa=Object.assign({},R.pr);delete pa.i;pub('/p/'+ME,{o:R.ord,a:Date.now()-R.ord,f:1,pa});if(R.pr.i&&!dcOpen(R.inTo))pub('/i/'+ME,{i:R.pr.i})};
  /* direct PC-to-PC link (WebRTC data channel) between each guest and the host: inputs and game states skip the relay server,
     which is often far away; the relay keeps carrying the lobby and is the fallback when a direct link cannot be made */
  const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
@@ -1603,7 +1603,9 @@ function mkRelayRoom(){
   if(kind!=='p'||!m.pa||typeof m.pa!=='object')return;
   let v=R.view.get(id);
   if(!v){if(!m.f){pub('/h/'+ME,{});return}v={ord:fin(m.o,9e12),pr:{},seen:0};R.view.set(id,v)}
-  v.seen=Date.now();v.ord=fin(m.o,v.ord);
+  /* who came first decides the host. Each device's clock can be off by seconds or minutes (this PC's ran 14 s fast), so compare how long
+     each one has been in the room, sent as an age and turned into our own clock once */
+  v.seen=Date.now();{const a=fin(m.a,-1);if(a>=0){if(v.oa==null)v.oa=Date.now()-a;v.ord=v.oa}else v.ord=fin(m.o,v.ord)}
   if(m.pa.gm&&gmOld(v.pr.gm,m.pa.gm)){m.pa=Object.assign({},m.pa);m.pa.gm=v.pr.gm}
   if(m.f){const i=v.pr.i;v.pr=m.pa;if(i&&!('i' in m.pa))v.pr.i=i}else Object.assign(v.pr,m.pa);
   emit();
@@ -1633,7 +1635,7 @@ function mkRelayRoom(){
     for(const [,c] of RTC)if(c.dc&&c.dc.readyState==='open'){if(c.dc.bufferedAmount>DCMAX){busy=true;continue}try{c.dc.send(s1=s1||JSON.stringify({k:'g',gm:p.gm}))}catch(e){}}
     /* every guest gets it directly: the relay copy (for the lobby and as a fallback) can go out less often */
     const now=Date.now();if(R.gmSlow&&!busy&&now-R.lgm<400)delete p.gm;else R.lgm=now}
-   if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
+   if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,a:Date.now()-R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
   onPeers(cb){R.subs.push(cb);emit()},
   onConnection(cb){R.cons.push(cb);cb(R.up)},
   rtcTo,dcOpen,turnReady(){return !!TURN},setGmSlow(v){R.gmSlow=!!v},onDc(cb){R.dcs.push(cb)},
@@ -1689,7 +1691,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 50':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 51':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
