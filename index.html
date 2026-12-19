@@ -42,7 +42,7 @@ header p{margin:0;color:var(--mut);font-size:15px}
  .tools{top:0;right:max(8px,env(safe-area-inset-right))}
  #menu .panel{padding:10px 14px;width:min(820px,100%)}
  .panel h2{margin-bottom:6px}
- #btns{grid-template-columns:repeat(3,58px);grid-template-rows:44px 56px 52px;gap:6px}
+ #btns{--c1:72px;--c2:78px;--c3:88px;--r1:58px;--r2:76px;--r3:72px;--g:14px}
 }
 #rot{display:none}
 @media(orientation:portrait) and (pointer:coarse){#rot{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(4,18,25,.85);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;pointer-events:none;z-index:4;white-space:nowrap;opacity:0;transition:opacity .4s}#rot.on{opacity:1}}
@@ -139,10 +139,10 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 #joy{position:absolute;left:18px;bottom:18px;width:var(--js,124px);height:var(--js,124px);border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);pointer-events:none;touch-action:none;transition:opacity .2s;opacity:.55}
 #joy.on{opacity:1;transition:none}
 #knob{position:absolute;left:31.5%;top:31.5%;width:37%;height:37%;border-radius:50%;background:rgba(255,255,255,.35)}
-#btns{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:50px 62px 60px;gap:8px;pointer-events:auto;z-index:2}
-#btns [data-a=lob]{grid-area:1/1;border-radius:14px}#btns [data-a=thru]{grid-area:1/2;border-radius:14px}#btns [data-a=ps]{grid-area:2/2}#btns [data-a=shoot]{grid-area:2/3/4/4}#btns [data-a=sw]{grid-area:2/1}#btns [data-a=dr]{grid-area:1/3;border-radius:14px}#btns [data-a=spr]{grid-area:3/1/4/3;border-radius:30px;background:rgba(59,140,255,.28);border-color:rgba(120,175,255,.85)}
-#btns button{border-radius:50%;border:2px solid rgba(255,255,255,.24);background:rgba(12,15,20,.6);color:#fff;font:700 13px/1.1 'Noto Sans KR',sans-serif;touch-action:none;padding:0}
-#btns .sh{background:rgba(243,245,247,.88);color:#0b0e12;grid-row:span 2;border-radius:31px}
+#btns{--c1:78px;--c2:84px;--c3:96px;--r1:64px;--r2:84px;--r3:80px;--g:16px;--fs:16px;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:12px;display:grid;grid-template-columns:var(--c1) var(--c2) var(--c3);grid-template-rows:var(--r1) var(--r2) var(--r3);gap:var(--g);pointer-events:auto;z-index:2}
+#btns [data-a=lob]{grid-area:1/3;border-radius:16px}#btns [data-a=thru]{grid-area:1/2;border-radius:16px}#btns [data-a=ps]{grid-area:2/2}#btns [data-a=shoot]{grid-area:2/3/4/4}#btns [data-a=sw]{grid-area:2/1;align-self:center;height:calc(var(--c1) - 6px)}#btns [data-a=spr]{grid-area:3/1/4/3;border-radius:30px;background:rgba(59,140,255,.28);border-color:rgba(120,175,255,.85)}
+#btns button{border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(12,15,20,.62);color:#fff;font:800 var(--fs)/1.1 'Noto Sans KR',sans-serif;touch-action:none;padding:0;-webkit-user-select:none;user-select:none}
+#btns .sh{background:rgba(243,245,247,.88);color:#0b0e12;grid-row:span 2;border-radius:calc(var(--c3) / 2);font-size:calc(var(--fs) + 2px)}
 #btns .ps{background:rgba(59,140,255,.82);color:#fff}
 #btns button.on{filter:brightness(1.35);transform:scale(.96)}
 #btns [data-a=spr].on{background:#3b8cff;border-color:#fff;filter:none;box-shadow:0 0 14px rgba(59,140,255,.9)}
@@ -150,8 +150,7 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 .keys li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;font-size:15px;align-items:baseline}
 kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid var(--ln);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap;display:inline-block;margin:0 3px 3px 0}
 @media(orientation:landscape) and (max-height:430px){
- #btns{grid-template-columns:repeat(3,50px);grid-template-rows:36px 46px 42px;gap:5px;right:max(8px,env(safe-area-inset-right));bottom:6px}
- #btns button{font-size:12px}
+ #btns{--c1:64px;--c2:70px;--c3:80px;--r1:50px;--r2:66px;--r3:62px;--g:12px;--fs:14px;right:max(10px,env(safe-area-inset-right));bottom:8px}
  #joy{--js:100px;left:12px;bottom:8px}
  .tools{gap:4px;top:0}.tools button{min-height:28px;padding:0 7px;font-size:11px}
  #hud{top:max(4px,env(safe-area-inset-top))}
@@ -159,8 +158,7 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
  #banner{top:38px}
 }
 @media(orientation:landscape) and (max-height:330px){
- #btns{grid-template-columns:repeat(3,44px);grid-template-rows:30px 40px 36px;gap:4px;bottom:4px}
- #btns button{font-size:11px}
+ #btns{--c1:56px;--c2:60px;--c3:68px;--r1:42px;--r2:56px;--r3:52px;--g:10px;--fs:13px;bottom:4px}
  #joy{--js:84px;bottom:4px}
  .tools button{min-height:26px;padding:0 6px}
  .sb{height:24px}
@@ -190,8 +188,7 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
   <div id="touch" class="hide">
     <div id="jzone"></div><div id="joy"><div id="knob"></div></div>
     <div id="btns">
-      <button type="button" data-a="lob" class="lb">띄우기</button>
-      <button type="button" data-a="dr">드리블</button>
+      <button type="button" data-a="lob" class="lb">롱패스</button>
       <button type="button" data-a="thru">스루</button>
       <button type="button" data-a="ps" class="ps">패스<br>태클</button>
       <button type="button" data-a="shoot" class="sh">슛<br>슬라이딩</button>
@@ -1370,7 +1367,7 @@ function drawLabel(c,p){
   c.font='700 10px "Noto Sans KR",sans-serif';c.fillStyle='#fff';c.fillText(S.pc?GTXT[S.pc.a]:'슛',bx+4,y-bh/2-7);
  }}
 }
-const GCOL={pass:'#4aa3ff',thru:'#5ad19a',lob:'#e6c35a'},GTXT={pass:'패스',thru:'스루',lob:'띄우기'};
+const GCOL={pass:'#4aa3ff',thru:'#5ad19a',lob:'#e6c35a'},GTXT={pass:'패스',thru:'스루',lob:'롱패스'};
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 
 /* ---------- HUD & overlays ---------- */
@@ -1382,16 +1379,16 @@ function hud(){
  $('banner').classList.toggle('on',S.bT>0);
  const h=$('hint'),r=S.rs;
  let ht='';
- if(S.phase==='play'&&S.ctrl&&S.ctrl.gk&&S.b.own===S.ctrl){const w=opt.keys==='wasd';ht=isTouch?'조이스틱으로 방향 · 패스·띄우기 버튼으로 차기':`골키퍼 공 · ${w?'WASD':'방향키'} 방향 · ${w?'J':'S'} 패스 · ${w?'I':'A'} 크로스 · ${w?'L':'W'} 스루 · ${w?'K':'D'} 길게`}
+ if(S.phase==='play'&&S.ctrl&&S.ctrl.gk&&S.b.own===S.ctrl){const w=opt.keys==='wasd';ht=isTouch?'조이스틱으로 방향 · 패스·롱패스 버튼으로 차기':`골키퍼 공 · ${w?'WASD':'방향키'} 방향 · ${w?'J':'S'} 패스 · ${w?'I':'A'} 크로스 · ${w?'L':'W'} 스루 · ${w?'K':'D'} 길게`}
  else if(S.phase==='restart'&&r&&r.ready&&r.tk===S.ctrl){
   const w=opt.keys==='wasd',m=w?['J','K','I','L','WASD']:['S','D','A','W','방향키'];
   if(r.type==='ko')ht=isTouch?'패스나 슛 버튼으로 시작':`${m[0]} 패스 · ${m[1]} 슛으로 시작`;
-  else ht=isTouch?'조이스틱 조준 · 버튼을 꾹 누를수록 멀리':`${m[4]} 조준 · ${m[0]} 패스 · ${m[2]} 띄우기 · ${m[3]} 스루 · ${m[1]} 슛 · 꾹 누를수록 멀리`;
+  else ht=isTouch?'조이스틱 조준 · 버튼을 꾹 누를수록 멀리':`${m[4]} 조준 · ${m[0]} 패스 · ${m[2]} 롱패스 · ${m[3]} 스루 · ${m[1]} 슛 · 꾹 누를수록 멀리`;
  }
  if(h.textContent!==ht)h.textContent=ht;{const dsp=ht?'block':'none',bt=R3&&!isTouch?'118px':'12px';if(h.style.display!==dsp)h.style.display=dsp;if(h.style.bottom!==bt)h.style.bottom=bt}
  if(isTouch){
   const b=S.b,def=b.own&&b.own.team!==S.ctrl.team;
-  setTxt('btn-ps',def?'공 쫓기':'패스');setTxt('btn-sh',def?'태클':'슛');setTxt('btn-lb',def?'슬라이딩':'띄우기');
+  setTxt('btn-ps',def?'태클':'패스');setTxt('btn-sh',def?'태클':'슛');setTxt('btn-lb',def?'슬라이딩':'롱패스');
  }
 }
 function setTxt(id,t){const e=$(id);if(e&&e.textContent!==t)e.textContent=t}
@@ -1426,7 +1423,7 @@ function syncMenu(){
  keyList();
 }
 function keyList(){
- const rows=isTouch?[['이동','왼쪽 화면 아무 곳이나 누르고 끌기'],['패스 / 공 쫓기','패스'],['스루패스','스루'],['크로스 / 슬라이딩 태클','띄우기'],['슛 / 짧은 태클','슛 (꾹 누르기)'],['드리블','드리블'],['달리기','달리기 버튼을 누르고 있거나 조이스틱을 끝까지 밀기'],['패스 요청 / 선수 전환','요청']]:KEYTXT[opt.keys].slice();
+ const rows=isTouch?[['이동','왼쪽 화면 아무 곳이나 누르고 끌기'],['패스 / 태클','패스'],['스루패스','스루'],['롱패스·크로스 / 슬라이딩 태클','롱패스'],['슛 / 짧은 태클','슛 (꾹 누르기)'],['달리기','달리기 버튼을 누르고 있거나 조이스틱을 끝까지 밀기'],['패스 요청 / 선수 전환','요청']]:KEYTXT[opt.keys].slice();
  if(!isTouch)rows.push(['휴대폰·태블릿','화면 조이스틱과 버튼']);
  $('keylist').innerHTML=rows.map(r=>`<li><span>${r[0]}</span><span>${r.slice(1).map(k=>`<kbd>${k}</kbd>`).join('')}</span></li>`).join('');
 }
@@ -1691,7 +1688,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 51':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 52':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1868,6 +1865,7 @@ function predStep(st,h,own,sta){
  st.vx+=ax;st.vy+=ay;st.x=cl(st.x+st.vx*dtt,-24,W+24);st.y=cl(st.y+st.vy*dtt,-18,H+18);
 }
 function clientStep(dt){
+ if(S)S.bT-=dt;
  const g=NET.gm;if(!S||!g)return;
  const now=performance.now(),me=S.ctrl,mi=S.ps.indexOf(me);
  if(NET.pg!==NET.gid){NET.pg=NET.gid;NET.sb=[];NET.om=null;NET.lg=[];NET.D=120;NET.hi=50;NET.hist=[];NET.rtt=220;NET.ic=0;NET.sendT={};NET.lak=0;NET.lsT=0;NET.lmk='';NET.les=-1;NET.co=null;NET.snapT=now;NET.mf=null;NET.dcShown=0;NET.bu=0;NET.rtcT=0;NET.lk=null;NET.bo=null;NET.qT=0;NET.lead=0;NET.bof=null;NET.bsrc='';NET.bA=null}
@@ -1952,7 +1950,7 @@ function clientStep(dt){
  /* buttons go out at once; stick changes at most ~20 times a second; repeat now and then in case one was lost */
  const rm=NET.room,dco=!!(rm&&rm.dcOpen&&rm.dcOpen(NET.hostP));
  if(rm&&rm.rtcTo&&NET.hostP&&now-NET.rtcT>1000){NET.rtcT=now;rm.rtcTo(NET.hostP)}
- if(dco&&!NET.dcShown){NET.dcShown=1;banner('방장과 직접 연결됐어요','조작이 더 빨라져요',1.4)}
+ if(dco&&!NET.dcShown)NET.dcShown=1;
  if(now-NET.qT>500){NET.qT=now;let q=$('netq');if(!q){q=document.createElement('div');q.id='netq';q.style.cssText='position:absolute;right:8px;bottom:6px;z-index:6;font:600 11px/1.3 "Noto Sans KR",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.45);pointer-events:none';q.addEventListener('click',()=>{const r=NET.room;if(!r||!r.setHostIp||r.dcOpen(NET.hostP))return;const v=prompt('방장 PC의 내부 IP 주소를 입력하세요 (방장 PC에서 ipconfig 의 IPv4 주소, 예 192.168.0.12). 비우면 해제해요.',r.hostIp()||'');if(v!==null&&!r.setHostIp(v))alert('IP 주소 형식이 아니에요.')});$('stage').appendChild(q)}
   q.style.display='';const ms=Math.round(NET.rtt+NET.D-(NET.lead||0));const why=!dco&&rm&&rm.diag?rm.diag(NET.hostP):'';q.style.pointerEvents=!dco&&why?'auto':'none';q.style.cursor=q.style.pointerEvents==='auto'?'pointer':'';q.textContent=(dco?(rm&&rm.via&&rm.via(NET.hostP)?'직접 연결(TURN)':'직접 연결'):'중계 서버')+' · '+ms+'ms'+(why?' · '+why:'');q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;if(evN&&dco)NET.bu=2;
