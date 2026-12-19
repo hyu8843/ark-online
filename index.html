@@ -1536,6 +1536,15 @@ function mkRelayRoom(){
  /* direct PC-to-PC link (WebRTC data channel) between each guest and the host: inputs and game states skip the relay server,
     which is often far away; the relay keeps carrying the lobby and is the fallback when a direct link cannot be made */
  const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+ /* TURN: when a network blocks UDP (many office, school and base networks), the link goes through a Cloudflare TURN relay over TCP/TLS 443 instead of
+    the slow public message server. Short-lived TURN logins come from our own Worker, which keeps the TURN key secret and only answers this site */
+ const TURNU='https://ark-turn.hyu8843.workers.dev/',TONLY=/[?&]turnonly/.test(location.search);let TURN=null,TURNt=0,TURNp=null;
+ const turnGet=()=>{if(TURN&&Date.now()-TURNt<4*3600e3)return Promise.resolve(TURN);if(TURNp)return TURNp;
+  TURNp=new Promise(res=>{let done=0;const fin2=v=>{if(done)return;done=1;TURNp=null;res(v)};setTimeout(()=>fin2(TURN),4000);
+   try{fetch(TURNU,{cache:'no-store',mode:'cors'}).then(r=>r.ok?r.json():null).then(j=>{const L=j&&Array.isArray(j.iceServers)?j.iceServers.filter(x=>x&&x.urls&&x.username&&x.credential):[];
+    if(L.length){TURN=L.map(x=>({urls:[].concat(x.urls).filter(u=>typeof u==='string'&&/^turns?:/.test(u)&&!/:53\b/.test(u)),username:String(x.username),credential:String(x.credential)})).filter(x=>x.urls.length);TURNt=Date.now()}
+    fin2(TURN)}).catch(()=>fin2(TURN))}catch(e){fin2(TURN)}});return TURNp};
+ const iceCfg=()=>TONLY?{iceServers:TURN||[],iceTransportPolicy:'relay'}:{iceServers:ICE.concat(TURN||[])};
  const DCMAX=16000,RTC=new Map(),noRTC=/[?&]nortc/.test(location.search)||typeof RTCPeerConnection!=='function';
  const sig=(to,o)=>{o.f=ME;pub('/s/'+to,o)};
  /* same network but no direct link: browsers hide a PC's own address behind a random name (abc.local) that only resolves if the network passes
@@ -1543,29 +1552,33 @@ function mkRelayRoom(){
  const hostIp=()=>{try{const v=(new URLSearchParams(location.search).get('ip')||localStorage.getItem('ark-hostip')||'').trim();return /^(\d{1,3}\.){3}\d{1,3}$/.test(v)?v:''}catch(e){return ''}};
  const fixIp=x=>{const ip=hostIp();return ip&&typeof x==='string'?x.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.local/gi,ip):x};
  const ctype=x=>{const m=/ typ (\w+)/.exec(x||'');return m?m[1]:''};
- const DG={};
+ const DG={},EQ={};
  function dcOpen(id){const c=id&&RTC.get(id);return !!(c&&c.dc&&c.dc.readyState==='open')}
  const dcSend=(id,o)=>{const c=RTC.get(id);if(!c||!c.dc||c.dc.readyState!=='open')return false;try{c.dc.send(JSON.stringify(o));return true}catch(e){return false}};
  const rtcClose=id=>{const c=RTC.get(id);if(!c)return;if(c.g)c.g.dn=1;RTC.delete(id);try{c.dc&&c.dc.close()}catch(e){}try{c.pc.close()}catch(e){}};
  /* the same game state can come twice (direct and relay): never step back to an older one */
  const gmOld=(o,g)=>!!(o&&g&&typeof o==='object'&&typeof g==='object'&&o.id===g.id&&fin(o.sq)>=fin(g.sq));
+ function viaCheck(c){try{c.pc.getStats().then(st=>{let pair=null;st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
+   if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected)&&!pair)pair=r});
+   const lc=pair&&st.get(pair.localCandidateId),rc=pair&&st.get(pair.remoteCandidateId);c.g.via=(lc&&lc.candidateType==='relay')||(rc&&rc.candidateType==='relay')?'TURN':''}).catch(()=>{})}catch(e){}}
  function dcBind(id,c,dc){c.dc=dc;
-  dc.onopen=()=>{c.ok=1;c.g.ok=1;for(const f of R.dcs)try{f(id,true)}catch(e){}emit()};
+  dc.onopen=()=>{c.ok=1;c.g.ok=1;viaCheck(c);for(const f of R.dcs)try{f(id,true)}catch(e){}emit()};
   dc.onclose=()=>{if(RTC.get(id)===c){rtcClose(id);R.fail[id]=Date.now()}for(const f of R.dcs)try{f(id,false)}catch(e){}};
   dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;const v=R.view.get(id);if(!v)return;
    if(m.k==='i'&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now()}
    else if(m.k==='g'&&m.gm&&typeof m.gm==='object'&&!gmOld(v.pr.gm,m.gm)){v.pr.gm=m.gm;v.seen=Date.now();emit()}}}
- function mkPC(id){rtcClose(id);const pc=new RTCPeerConnection({iceServers:ICE}),c={pc,dc:null,q:[],rd:false,t:Date.now()};c.g=DG[id]={t:c.t,lt:{},rt:{},rl:0,ok:0,st:''};RTC.set(id,c);
+ function mkPC(id){rtcClose(id);const pc=new RTCPeerConnection(iceCfg()),c={pc,dc:null,q:[],rd:false,t:Date.now()};c.g=DG[id]={t:c.t,lt:{},rt:{},rl:0,ok:0,st:''};RTC.set(id,c);
   pc.onicecandidate=e=>{if(e.candidate){c.g.lt[ctype(e.candidate.candidate)]=1;sig(id,{t:'c',c:e.candidate.toJSON?e.candidate.toJSON():e.candidate})}};
   pc.oniceconnectionstatechange=()=>{c.g.st=pc.iceConnectionState};
   pc.onconnectionstatechange=()=>{if((pc.connectionState==='failed'||pc.connectionState==='closed')&&RTC.get(id)===c){rtcClose(id);R.fail[id]=Date.now();for(const f of R.dcs)try{f(id,false)}catch(e){}}};
   return c}
  async function onSig(m){const id=m.f;if(typeof id!=='string'||!/^[0-9a-z]{4,24}$/.test(id)||id===ME||noRTC)return;
   try{
-   if(m.t==='o'&&m.d){const c=mkPC(id);c.pc.ondatachannel=e=>dcBind(id,c,e.channel);await c.pc.setRemoteDescription(m.d);c.rd=true;
+   if(m.t==='o'&&m.d){rtcClose(id);EQ[id]=[];if(!TURN)await turnGet();const c=mkPC(id);c.pc.ondatachannel=e=>dcBind(id,c,e.channel);await c.pc.setRemoteDescription(m.d);c.rd=true;
     for(const x of c.q.splice(0))try{await c.pc.addIceCandidate(x)}catch(e){}
+    for(const q of (EQ[id]||[]).splice(0))onSig(q);
     const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);sig(id,{t:'a',d:c.pc.localDescription})}
-   else{const c=RTC.get(id);if(!c)return;
+   else{const c=RTC.get(id);if(!c){if(m.t==='c'&&EQ[id]&&EQ[id].length<60)EQ[id].push(m);return}
     if(m.t==='a'&&m.d&&!c.rd){await c.pc.setRemoteDescription(m.d&&typeof m.d.sdp==='string'?{type:m.d.type,sdp:fixIp(m.d.sdp)}:m.d);c.rd=true;for(const x of c.q.splice(0))try{await c.pc.addIceCandidate(x)}catch(e){}}
     else if(m.t==='c'&&m.c){const cs=m.c.candidate,x=typeof cs==='string'?Object.assign({},m.c,{candidate:fixIp(cs)}):m.c;if(typeof cs==='string'){c.g.rt[ctype(cs)]=1;if(/\.local/.test(x.candidate))c.g.rl=1}
      if(c.rd){try{await c.pc.addIceCandidate(x)}catch(e){}}else c.q.push(x)}}
@@ -1573,6 +1586,7 @@ function mkRelayRoom(){
  async function rtcTo(id){if(noRTC||!R.up||!id||id===ME)return;R.inTo=id;const c0=RTC.get(id);
   if(c0){if(c0.ok||Date.now()-c0.t<9000)return;rtcClose(id);R.fail[id]=Date.now();return}
   if(Date.now()-(R.fail[id]||0)<8000)return;
+  if(!TURN){R.fail[id]=Date.now()-7000;await turnGet();if(RTC.get(id))return}
   const c=mkPC(id);try{const dc=c.pc.createDataChannel('g',{ordered:false,maxRetransmits:0});dcBind(id,c,dc);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);sig(id,{t:'o',d:c.pc.localDescription})}
   catch(e){rtcClose(id);R.fail[id]=Date.now()}}
  function onMsg(topic,buf){
@@ -1608,7 +1622,7 @@ function mkRelayRoom(){
  }
  setInterval(()=>{if(!R.up)return;full();const now=Date.now();let ch=0;for(const [id,v] of R.view)if(now-v.seen>7000){R.view.delete(id);ch=1}if(ch)emit()},2000);
  try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!R.stop&&R.up)full()})}catch(e){}
- connect();
+ connect();if(!noRTC)turnGet();
  return {
   name:R.name,get stage(){return R.stage},get fails(){return R.fails},
   presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();const p=Object.assign({},patch);Object.assign(R.pr,p);
@@ -1622,12 +1636,12 @@ function mkRelayRoom(){
    if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
   onPeers(cb){R.subs.push(cb);emit()},
   onConnection(cb){R.cons.push(cb);cb(R.up)},
-  rtcTo,dcOpen,setGmSlow(v){R.gmSlow=!!v},onDc(cb){R.dcs.push(cb)},
+  rtcTo,dcOpen,turnReady(){return !!TURN},setGmSlow(v){R.gmSlow=!!v},onDc(cb){R.dcs.push(cb)},
   /* why there is no direct link yet (short Korean text for the badge), '' when there is one */
   diag(id){const g=DG[id];if(!g||g.ok||dcOpen(id))return '';if(!g.dn&&Date.now()-g.t<9000&&RTC.get(id))return '직접 연결 시도 중';
    const ip=hostIp();return g.rl&&!ip?'같은 망이면 눌러서 방장 IP 입력':ip?'방장 IP '+ip+' 로도 안 붙음 (방화벽 확인)':!g.lt.srflx?'UDP 막힘':'직접 연결 실패'},
   setHostIp(v){try{v=String(v||'').trim();if(v&&!/^(\d{1,3}\.){3}\d{1,3}$/.test(v))return false;v?localStorage.setItem('ark-hostip',v):localStorage.removeItem('ark-hostip');for(const id of [...RTC.keys()]){const c=RTC.get(id);if(!c.ok)rtcClose(id)}R.fail={};return true}catch(e){return false}},
-  hostIp,
+  hostIp,via(id){const g=DG[id];return g&&g.ok&&dcOpen(id)?g.via||'':''},
   leave(){R.stop=true;for(const id of [...RTC.keys()])rtcClose(id);try{pub('/x/'+ME,{});R.cl&&R.cl.end(true)}catch(e){}}
  };
 }
@@ -1675,7 +1689,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 49':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 50':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1938,7 +1952,7 @@ function clientStep(dt){
  if(rm&&rm.rtcTo&&NET.hostP&&now-NET.rtcT>1000){NET.rtcT=now;rm.rtcTo(NET.hostP)}
  if(dco&&!NET.dcShown){NET.dcShown=1;banner('방장과 직접 연결됐어요','조작이 더 빨라져요',1.4)}
  if(now-NET.qT>500){NET.qT=now;let q=$('netq');if(!q){q=document.createElement('div');q.id='netq';q.style.cssText='position:absolute;right:8px;bottom:6px;z-index:6;font:600 11px/1.3 "Noto Sans KR",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(0,0,0,.45);pointer-events:none';q.addEventListener('click',()=>{const r=NET.room;if(!r||!r.setHostIp||r.dcOpen(NET.hostP))return;const v=prompt('방장 PC의 내부 IP 주소를 입력하세요 (방장 PC에서 ipconfig 의 IPv4 주소, 예 192.168.0.12). 비우면 해제해요.',r.hostIp()||'');if(v!==null&&!r.setHostIp(v))alert('IP 주소 형식이 아니에요.')});$('stage').appendChild(q)}
-  q.style.display='';const ms=Math.round(NET.rtt+NET.D-(NET.lead||0));const why=!dco&&rm&&rm.diag?rm.diag(NET.hostP):'';q.style.pointerEvents=!dco&&why?'auto':'none';q.style.cursor=q.style.pointerEvents==='auto'?'pointer':'';q.textContent=(dco?'직접 연결':'중계 서버')+' · '+ms+'ms'+(why?' · '+why:'');q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
+  q.style.display='';const ms=Math.round(NET.rtt+NET.D-(NET.lead||0));const why=!dco&&rm&&rm.diag?rm.diag(NET.hostP):'';q.style.pointerEvents=!dco&&why?'auto':'none';q.style.cursor=q.style.pointerEvents==='auto'?'pointer':'';q.textContent=(dco?(rm&&rm.via&&rm.via(NET.hostP)?'직접 연결(TURN)':'직접 연결'):'중계 서버')+' · '+ms+'ms'+(why?' · '+why:'');q.style.color=dco&&ms<160?'#7ee08a':ms<300?'#ffd166':'#ff7b7b'}
  const mk=qx+','+qy+','+(held.spr?1:0)+','+(held.pass?1:0),evN=NET.es!==NET.les,mvN=mk!==NET.lmk;if(evN&&dco)NET.bu=2;
  if(evN||NET.bu>0||(mvN&&now-NET.lsT>=(NET.seats&&NET.seats.length>8?(dco?33:60):(dco?0:45)))||now-NET.lsT>=(dco?120:250)){if(!evN&&NET.bu>0)NET.bu--;
   if(evN||mvN){NET.ic=NET.ic%999+1;NET.sendT[NET.ic]=now;const old=NET.ic-40;if(old>0)delete NET.sendT[old];else delete NET.sendT[old+999]}
