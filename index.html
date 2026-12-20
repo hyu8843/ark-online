@@ -135,17 +135,18 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 #touch{position:absolute;inset:0;pointer-events:none;z-index:3}
 #jzone{position:absolute;left:0;bottom:0;width:min(46%,calc(100% - 244px));height:72%;pointer-events:auto;touch-action:none}
 #joy.run{border-color:#3b8cff;background:rgba(59,140,255,.16)}
-#joy.run #knob{background:rgba(59,140,255,.8)}
-#joy{position:absolute;left:18px;bottom:18px;width:var(--js,124px);height:var(--js,124px);border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);pointer-events:none;touch-action:none;transition:opacity .2s;opacity:.55}
+#joy.run #knob{background:radial-gradient(circle at 35% 28%,#bcdcff,#3b8cff 60%,#2560c8)}
+#joy{position:absolute;left:18px;bottom:18px;width:var(--js,124px);height:var(--js,124px);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0) 52%,rgba(255,255,255,.1) 53%,rgba(255,255,255,.04) 100%),rgba(10,13,18,.3);border:1.5px solid rgba(255,255,255,.3);box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;touch-action:none;transition:opacity .2s;opacity:.55}
 #joy.on{opacity:1;transition:none}
-#knob{position:absolute;left:31.5%;top:31.5%;width:37%;height:37%;border-radius:50%;background:rgba(255,255,255,.35)}
+#knob{position:absolute;left:31.5%;top:31.5%;width:37%;height:37%;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.95),rgba(220,226,234,.75) 55%,rgba(160,170,184,.7));box-shadow:0 3px 8px rgba(0,0,0,.4)}
 #btns{--c1:86px;--c2:96px;--c3:104px;--r1:72px;--r2:104px;--g:18px;--fs:17px;position:absolute;right:max(14px,env(safe-area-inset-right));bottom:12px;display:grid;grid-template-columns:var(--c1) var(--c2) var(--c3);grid-template-rows:var(--r1) var(--r2);gap:var(--g);pointer-events:auto;z-index:2}
-#btns [data-a=thru]{grid-area:1/1;border-radius:18px}#btns [data-a=lob]{grid-area:1/2;border-radius:18px}#btns [data-a=shoot]{grid-area:1/3/3/4}#btns [data-a=ps]{grid-area:2/2;width:var(--r2);justify-self:center}#btns [data-a=spr]{grid-area:2/1;border-radius:24px;background:rgba(59,140,255,.28);border-color:rgba(120,175,255,.85)}
-#btns button{border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(12,15,20,.62);color:#fff;font:800 var(--fs)/1.1 'Noto Sans KR',sans-serif;touch-action:none;padding:0;-webkit-user-select:none;user-select:none}
-#btns .sh{background:rgba(243,245,247,.88);color:#0b0e12;border-radius:calc(var(--c3) / 2);font-size:calc(var(--fs) + 3px)}
-#btns .ps{background:rgba(59,140,255,.82);color:#fff}
-#btns button.on{filter:brightness(1.35);transform:scale(.96)}
-#btns [data-a=spr].on{background:#3b8cff;border-color:#fff;filter:none;box-shadow:0 0 14px rgba(59,140,255,.9)}
+#btns [data-a=thru]{grid-area:1/1;border-radius:18px}#btns [data-a=lob]{grid-area:1/2;border-radius:18px}#btns [data-a=shoot]{grid-area:1/3/3/4}#btns [data-a=ps]{grid-area:2/2;width:var(--r2);justify-self:center}#btns [data-a=spr]{grid-area:2/1;border-radius:24px;border-color:rgba(120,175,255,.75);color:#cfe2ff}
+#btns button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:50%;border:1.5px solid rgba(255,255,255,.32);background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.2),rgba(255,255,255,0) 46%),linear-gradient(165deg,rgba(46,54,66,.78),rgba(10,13,18,.82));box-shadow:0 5px 14px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 6px rgba(0,0,0,.3);color:#fff;font:800 var(--fs)/1.05 'Noto Sans KR',sans-serif;letter-spacing:-.02em;text-shadow:0 1px 2px rgba(0,0,0,.45);touch-action:none;padding:0;-webkit-user-select:none;user-select:none;transition:transform .08s,filter .08s,box-shadow .08s}
+#btns button small{font-size:.62em;font-weight:700;opacity:.82;letter-spacing:0}
+#btns .sh{background:radial-gradient(circle at 34% 18%,rgba(255,255,255,.38),rgba(255,255,255,0) 42%),linear-gradient(170deg,#ff9152,#e2442a 70%,#b8301d);border-color:rgba(255,214,190,.75);border-radius:calc(var(--c3) / 2);font-size:calc(var(--fs) + 4px);box-shadow:0 6px 16px rgba(160,40,20,.45),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -4px 8px rgba(120,20,10,.35)}
+#btns .ps{background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.36),rgba(255,255,255,0) 44%),linear-gradient(170deg,#62a8ff,#2f74e6 65%,#1f56b8);border-color:rgba(190,220,255,.8);box-shadow:0 6px 16px rgba(30,80,180,.45),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -4px 8px rgba(10,40,120,.35)}
+#btns button.on{filter:brightness(1.22);transform:scale(.93);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 2px 6px rgba(0,0,0,.3)}
+#btns [data-a=spr].on{background:linear-gradient(170deg,#62a8ff,#2f74e6);color:#fff;border-color:#fff;filter:none;box-shadow:0 0 16px rgba(80,150,255,.85),inset 0 2px 6px rgba(0,0,0,.25)}
 .keys{list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:6px}
 .keys li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;font-size:15px;align-items:baseline}
 kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid var(--ln);border-bottom-width:3px;border-radius:6px;padding:1px 7px;white-space:nowrap;display:inline-block;margin:0 3px 3px 0}
@@ -190,8 +191,8 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
     <div id="btns">
       <button type="button" data-a="lob" class="lb">롱패스</button>
       <button type="button" data-a="thru">스루</button>
-      <button type="button" data-a="ps" class="ps">패스<br>태클</button>
-      <button type="button" data-a="shoot" class="sh">슛<br>슬라이딩</button>
+      <button type="button" data-a="ps" class="ps">패스</button>
+      <button type="button" data-a="shoot" class="sh">슛</button>
       <button type="button" data-a="spr">달리기</button>
     </div>
   </div>
@@ -569,7 +570,7 @@ function shoot(p,pow,aimY,curl){
  b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;
  {const t=Math.min(Math.max(.12,d/(sp*.95)),pow<.2?.25:.45+pow*1.4),ht=cl(4+pow*30+rnd(-4,9)+(pow>.9?(pow-.9)*420:0)+Math.min(12,d/40),3,GH+40);b.vz=(ht+.5*G*t*t)/t;}b.z=1;b.tgt=null;
  S.st.sh[p.team]++;
- afterKick(p);b.shot=true;b.sk=pow<.3?K*(1.3-pow*3.2):K*.35;b.shP=p;b.shK=b.kn;
+ afterKick(p);b.shot=true;if(p===S.ctrl)S.myShot=2.2;b.sk=pow<.3?K*(1.3-pow*3.2):K*.35;b.shP=p;b.shK=b.kn;
  if(curl){const nx=-Math.sin(a),ny=Math.cos(a),k=-cs*Math.sign(ny||1)*2*ca/(cT*cT);b.cvx=nx*k;b.cvy=ny*k;b.cvT=cT;b.cvk=b.kn}
 }
 function take(p){
@@ -1707,7 +1708,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 58':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 59':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2432,12 +2433,13 @@ function render3D(dt){
  if(asp<1.25){fov=asp<.9?56:48;h*=1.12}
  {const on=S&&S.ctrl&&S.ctrl.spr&&hyp(S.ctrl.vx,S.ctrl.vy)>RUN?1:0;R.sk=(R.sk||0)+(on-(R.sk||0))*Math.min(1,dt*4);fov=Math.round((fov+R.sk*5)*20)/20}
  if(R.cam.fov!==fov){R.cam.fov=fov;R.cam.updateProjectionMatrix()}
- const me=near&&S&&S.ctrl&&S.phase!=='goal'?S.ctrl:null,fo=me||b;
+ if(S&&S.myShot>0){S.myShot-=dt;if(S.phase!=='play'||S.b.own)S.myShot=0}
+ const me=near&&S&&S.ctrl&&S.phase!=='goal'&&!(S.myShot>0)?S.ctrl:null,fo=me||b;
  let fx=(fo.x-W/2)*(near?.96:.9),fz=(fo.y-H/2)*(near?.78:.68);
  if(me){fx=me.x-W/2;fz=me.y-H/2;fx+=cl((me.vx||0)*.25,-60,60);fz+=cl((me.vy||0)*.12,-25,25)}
  else if(S&&S.phase==='play'){fx+=cl((b.vx||0)*.18,-90,90);fz+=cl((b.vy||0)*.06,-25,25)}
  /* goal: first stay on the ball in the net, then glide slowly over to the scorer (timed here, so a guest sees the same) */
- let kr=me?5:3.2;
+ let kr=me?5:near&&S&&S.myShot>0?4.5:3.2;
  if(S&&S.phase==='goal'){const t=R.gT||0;if(t<1.5){h*=.85;dd*=.85;kr=2.4}else{const q=S.gSc||b;fx=q.x-W/2;fz=q.y-H/2+10;h*=.52;dd*=.52;kr=.6+Math.min(1,(t-1.5)/1.2)*.9}}
  const k=1-Math.exp(-dt*kr);
  R.ct.x+=(fx-R.ct.x)*k;R.ct.z+=(fz-R.ct.z)*k;R.ch+=(h-R.ch)*k;R.cd+=(dd-R.cd)*k;
