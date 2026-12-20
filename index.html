@@ -1707,7 +1707,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 57':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 58':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2336,12 +2336,7 @@ function animQ(m,p,dt){
  const kk=p.kT>0?1:0;m.kw+=(kk-m.kw)*Math.min(1,dt*(kk?30:9));
  const ka=m.ac.kick;if(kk)ka.t=.48+(1-p.kT/.32)*.52;
  const r=Math.min(1,dt*7);
- m.fa=(m.fa||0)+dt;
- for(const nm in tw){const c=m.ac[nm];c.w+=(tw[nm]-c.w)*r;const n=ANS[nm];c.t+=dt*(n?cl(sp/n,.55,nm==='run3'?2.6:2.1):1)}
- /* phones: pose each player on every other frame (alternating halves of the squad), the user's own player and kicks always */
- if(isTouch&&!kk&&m.kw<.01&&p!==S.ctrl&&((R3.fc+m.ix)&1))return;
- m.fa=0;
- for(const nm in tw){const c=m.ac[nm];c.a.time=c.t%c.d;c.a.setEffectiveWeight(c.w*(1-m.kw))}
+ for(const nm in tw){const c=m.ac[nm];c.w+=(tw[nm]-c.w)*r;const n=ANS[nm];c.t+=dt*(n?cl(sp/n,.55,nm==='run3'?2.6:2.1):1);c.a.time=c.t%c.d;c.a.setEffectiveWeight(c.w*(1-m.kw))}
  ka.a.time=Math.min(ka.d,ka.t);ka.a.setEffectiveWeight(m.kw);
  m.mx.update(0);
  /* body: keep only the lean into turns from the code pose, the clips move the hips themselves */
@@ -2554,12 +2549,12 @@ function perfAdapt(dt){
  const R=R3;if(!R||!S||S.paused||document.hidden)return;
  R.fs+=dt;if(R.fs<2){R.ft=1/60;return}
  R.ft+=(dt-R.ft)*.05;
- if(R.ft>(isTouch?1/54:1/42)&&R.fs>2.5&&R.lq<4){
+ if(R.ft>(isTouch?1/50:1/42)&&R.fs>3.5&&R.lq<4){
   R.lq++;R.fs=2;R.ft=1/60;
   if(R.lq===1){R.pg.traverse(o=>{if(o.name==='bk')o.castShadow=false});for(const m of R.pm)m.sd.material.opacity=.36;R.trail.forEach(t=>t.visible=false)}
   if(R.lq===2){R.pr=Math.min(R.pr,1.25);R.rd.setPixelRatio(R.pr);R.w=0}
   if(R.lq===3){R.pr=1;R.rd.setPixelRatio(1);R.w=0;R.sun.castShadow=false}
-  if(R.lq===4){R.pr=Math.min(R.pr,.8);R.rd.setPixelRatio(R.pr);R.w=0;R.cf.pts.visible=false;R.cfx=0}
+  if(R.lq===4){R.pr=Math.min(R.pr,.9);R.rd.setPixelRatio(R.pr);R.w=0;R.cf.pts.visible=false;R.cfx=0}
  }
 }
 try{R3=init3D()}catch(e){R3=null}
