@@ -1584,6 +1584,19 @@ function mkRelayRoom(){
  const fixIp=x=>{const ip=hostIp();return ip&&typeof x==='string'?x.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.local/gi,ip):x};
  const ctype=x=>{const m=/ typ (\w+)/.exec(x||'');return m?m[1]:''};
  const DG={},EQ={};
+ /* game state over a direct link as bytes: ball, players and input receipts as 16-bit numbers, the rest as a short text part.
+    Fields that seldom change (score, half, banner, whistle...) go only when they change, then 3 more times, and in every 6th state anyway
+    (links drop lost packets), and the guest keeps the last value. Sent only to guests that said they read it (bv) */
+ const GSL=['len','h','sc','bn','wh','gt','gs','gd'],GLS={},GRP={};
+ const gmEnc=g=>{const m=Object.assign({},g),full=fin(g.sq)<30||!(fin(g.sq)%6);delete m.p;delete m.b;delete m.ak;if(!(fin(g.sq)<30||!(fin(g.sq)%48)))delete m.se;
+  for(const k of GSL){const v=JSON.stringify(g[k]);if(v!==GLS[k]){GLS[k]=v;GRP[k]=4}if(!full&&!(GRP[k]>0))delete m[k];else if(GRP[k]>0)GRP[k]--}
+  const js=new TextEncoder().encode(JSON.stringify(m)),P=g.p||[],B=g.b||[],K=Array.isArray(g.ak)?g.ak:[],L=js.length,o=6+L+(L&1),n=B.length+P.length+K.length,buf=new ArrayBuffer(o+n*2),u=new Uint8Array(buf);
+  u[0]=GBV;u[1]=B.length;u[2]=L&255;u[3]=L>>8;u[4]=P.length&255;u[5]=P.length>>8;u.set(js,6);const a=new Int16Array(buf,o,n),q=v=>Math.max(-32768,Math.min(32767,Math.round(+v||0)));
+  let j=0;for(const X of [B,P,K])for(let i=0;i<X.length;i++)a[j++]=q(X[i]);return buf};
+ const gmDec=(buf,pv)=>{const u=new Uint8Array(buf);if(u.length<6||u[0]!==GBV)return null;const nb=u[1],L=u[2]|u[3]<<8,np=u[4]|u[5]<<8,o=6+L+(L&1);if(o>u.length||(u.length-o)&1||((u.length-o)>>1)<nb+np)return null;
+  const m=JSON.parse(new TextDecoder().decode(u.subarray(6,6+L)));if(!m||typeof m!=='object'||Array.isArray(m))return null;const a=new Int16Array(buf,o,(u.length-o)>>1);
+  m.b=Array.from(a.subarray(0,nb));m.p=Array.from(a.subarray(nb,nb+np));m.ak=Array.from(a.subarray(nb+np));
+  if(pv&&typeof pv==='object'&&pv.id===m.id)for(const k of GSL.concat('se'))if(!(k in m)&&k in pv)m[k]=pv[k];return m};
  function dcOpen(id){const c=id&&RTC.get(id);return !!(c&&c.dc&&c.dc.readyState==='open')}
  const dcSend=(id,o)=>{const c=RTC.get(id);if(!c||!c.dc||c.dc.readyState!=='open')return false;try{c.dc.send(JSON.stringify(o));return true}catch(e){return false}};
  const rtcClose=id=>{const c=RTC.get(id);if(!c)return;if(c.g)c.g.dn=1;RTC.delete(id);try{c.dc&&c.dc.close()}catch(e){}try{c.pc.close()}catch(e){}};
@@ -1592,10 +1605,10 @@ function mkRelayRoom(){
  function viaCheck(c){try{c.pc.getStats().then(st=>{let pair=null;st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
    if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected)&&!pair)pair=r});
    const lc=pair&&st.get(pair.localCandidateId),rc=pair&&st.get(pair.remoteCandidateId);c.g.via=(lc&&lc.candidateType==='relay')||(rc&&rc.candidateType==='relay')?'TURN':''}).catch(()=>{})}catch(e){}}
- function dcBind(id,c,dc){c.dc=dc;
+ function dcBind(id,c,dc){c.dc=dc;try{dc.binaryType='arraybuffer'}catch(e){}
   dc.onopen=()=>{c.ok=1;c.g.ok=1;viaCheck(c);for(const f of R.dcs)try{f(id,true)}catch(e){}emit()};
   dc.onclose=()=>{if(RTC.get(id)===c){rtcClose(id);R.fail[id]=Date.now()}for(const f of R.dcs)try{f(id,false)}catch(e){}};
-  dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;const v=R.view.get(id);if(!v)return;
+  dc.onmessage=e=>{let m;try{const v0=R.view.get(id);m=typeof e.data==='string'?JSON.parse(e.data):{k:'g',gm:gmDec(e.data,v0&&v0.pr.gm)}}catch(x){return}if(!m||typeof m!=='object')return;const v=R.view.get(id);if(!v)return;
    if(m.k==='i'&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now()}
    else if(m.k==='g'&&m.gm&&typeof m.gm==='object'&&!gmOld(v.pr.gm,m.gm)){v.pr.gm=m.gm;v.seen=Date.now();emit()}}}
  function mkPC(id,fr){rtcClose(id);const cfg=iceCfg(id,fr),pc=new RTCPeerConnection(cfg),c={pc,dc:null,q:[],rd:false,t:Date.now()};c.g=DG[id]={t:c.t,lt:{},rt:{},rl:0,ok:0,st:'',tn:TURN&&TURN.length?1:0,ro:cfg.iceTransportPolicy==='relay'?1:0,an:0,rn:0};RTC.set(id,c);
@@ -1653,6 +1666,12 @@ function mkRelayRoom(){
   c.on('close',()=>{if(g===R.gen&&R.up){R.stage='다시 연결하는 중';setUp(false)}});
   c.on('error',()=>{});
  }
+ /* someone who could not reach the first server at the start (with many people joining from one place, a server may refuse a burst
+    of connections from one address) ends up on a backup server and cannot see the others: keep trying the first one and move back to it */
+ setInterval(()=>{if(R.stop||!R.up||R.bi%BROKERS.length===0||R.probe||!window.mqtt)return;R.probe=1;let p=null;
+  const done=ok=>{if(!R.probe)return;R.probe=0;try{p&&p.end(true)}catch(e){}if(ok&&!R.stop&&R.bi%BROKERS.length!==0){R.bi=0;const old=R.cl;connect();try{old&&old.end(true)}catch(e){}}};
+  try{p=window.mqtt.connect(BROKERS[0],{clientId:ME+'-p'+(Date.now()%1e6),keepalive:15,clean:true,reconnectPeriod:0,connectTimeout:6000});p.on('connect',()=>done(true));p.on('error',()=>done(false));p.on('close',()=>done(false))}catch(e){R.probe=0;return}
+  setTimeout(()=>done(false),7000)},15000+Math.random()*5000);
  setInterval(()=>{if(!R.up)return;full();const now=Date.now();let ch=0;for(const [id,v] of R.view)if(now-v.seen>7000){R.view.delete(id);ch=1}if(ch)emit()},2000);
  try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!R.stop&&R.up)full()})}catch(e){}
  connect();if(!noRTC)turnGet();
@@ -1660,10 +1679,10 @@ function mkRelayRoom(){
   name:R.name,get stage(){return R.stage},get fails(){return R.fails},
   presence(patch){if(!patch||typeof patch!=='object')return Promise.resolve();const p=Object.assign({},patch);Object.assign(R.pr,p);
    if('i' in p){const i=p.i;delete p.i;if(i&&!(R.inTo&&dcSend(R.inTo,{k:'i',i})))pub('/i/'+ME,{i})}
-   if(p.gm&&typeof p.gm==='object'){let s1=null,busy=false;
+   if(p.gm&&typeof p.gm==='object'){let s1=null,sb=null,busy=false;
     /* a link whose send buffer is still full (slow phone upload with many guests) skips this state instead of queueing an old one;
        that guest then also gets every state from the relay */
-    for(const [,c] of RTC)if(c.dc&&c.dc.readyState==='open'){if(c.dc.bufferedAmount>DCMAX){busy=true;continue}try{c.dc.send(s1=s1||JSON.stringify({k:'g',gm:p.gm}))}catch(e){}}
+    for(const [id,c] of RTC)if(c.dc&&c.dc.readyState==='open'){if(c.dc.bufferedAmount>DCMAX){busy=true;continue}const v=R.view.get(id);try{c.dc.send(v&&v.pr&&v.pr.bv===GBV?(sb=sb||gmEnc(p.gm)):(s1=s1||JSON.stringify({k:'g',gm:p.gm})))}catch(e){}}
     /* every guest gets it directly: the relay copy (for the lobby and as a fallback) can go out less often */
     const now=Date.now();if(R.gmSlow&&!busy&&now-R.lgm<400)delete p.gm;else R.lgm=now}
    if(Object.keys(p).length)pub('/p/'+ME,{o:R.ord,a:Date.now()-R.ord,pa:p});if('gm' in p)syncSub();emit();return Promise.resolve()},
@@ -1707,13 +1726,13 @@ function openLobby(){
  try{localStorage.setItem('courtsix-opt',JSON.stringify(opt))}catch(e){}
  initAudio();lobbyRender();
  netConnect().then(r=>{if(NET.st==='off')return;if(!r){NET.dead='none';lobbyRender();return}NET.dead=null;
-  netPres({g:'a1',on:1,nm:cleanName(opt.name),nu:cleanNum(opt.num),tm:NET.pk.tm,sl:NET.pk.sl,pt:NET.pk.pt,gm:null,i:null});lobbyRender()});
+  netPres({g:'a1',bv:GBV,on:1,nm:cleanName(opt.name),nu:cleanNum(opt.num),tm:NET.pk.tm,sl:NET.pk.sl,pt:NET.pk.pt,gm:null,i:null});lobbyRender()});
 }
 function netLeave(){NET.st='off';NET.role=null;NET.gid=null;NET.gm=null;netPres({on:0,gm:null,i:null,tm:null,sl:null});NET.pk={tm:null,sl:null,pt:0};$('lobby').classList.add('hide')}
 function netToLobby(){
  {const q=$('netq');if(q)q.style.display='none'}
  if(NET.role==='host')NET.ended[NET.gid]=1;
- NET.role=null;NET.gid=null;NET.gm=null;NET.endShown=false;S=null;
+ wakeOff();NET.role=null;NET.gid=null;NET.gm=null;NET.endShown=false;S=null;
  netPres({gm:null,i:null});
  $('touch').classList.add('hide');$('pause').classList.add('hide');$('end').classList.add('hide');$('banner').classList.remove('on');
  $('lobby').classList.remove('hide');NET.st='lobby';lobbyRender();
@@ -1724,7 +1743,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 65':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 66':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -1764,6 +1783,7 @@ function lobbyRender(){
  }
  $('lb-note').textContent=note;
 }
+const GBV=1;
 function netPeers(){
  if(NET.st==='lobby'){
   const H0=hostPeer();
@@ -1785,8 +1805,12 @@ function cleanSeats(se){
   out.push([pe,t,sl,cleanName(nm),cleanNum(nu)])}
  return out.length&&out.length<=22?out:null;
 }
+let WL=null;
+function wakeOn(){try{if(navigator.wakeLock&&!WL&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(l=>{WL=l;l.addEventListener('release',()=>{WL=null})}).catch(()=>{})}catch(e){}}
+function wakeOff(){try{WL&&WL.release()}catch(e){}WL=null}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&NET.st==='game')wakeOn()})}catch(e){}
 function enterGame(seats){
- $('lobby').classList.add('hide');$('menu').classList.add('hide');NET.st='game';NET.fr=0;NET.note='';
+ wakeOn();$('lobby').classList.add('hide');$('menu').classList.add('hide');NET.st='game';NET.fr=0;NET.note='';
  initAudio();
  if(isTouch)$('touch').classList.remove('hide');
  if(isTouch&&fsApi()&&!fsEl()&&fsOK())goFull(false);
@@ -1817,6 +1841,7 @@ function netHostIn(){
    const t=e[1],a=e[2];if(['pd','pu','sd','su','sw','dr'].includes(t)&&(t[0]!=='p'||['pass','thru','lob'].includes(a)))C.q.push([t,a]);if(C.q.length>12)C.q.shift()}
  }
 }
+function lgNew(){const k=S.log.length;if(k!==NET.lgL){NET.lgL=k;NET.lgN=4}return NET.lgN>0&&NET.lgN--}
 function snap(){
  const b=S.b,ix=p=>p?S.ps.indexOf(p):-1,P=[],r=S.rs,R=Math.round,fu=NET.sq<30||NET.sq%12===0;
  for(const p of S.ps)P.push(R(p.x),R(p.y),R(p.vx),R(p.vy),R(Math.atan2(p.fy,p.fx)*100),(p.spr?1:0)|(p.sl>0?2:0)|(p.stun>0?4:0)|(p.gkh>0?8:0)|(p.tkT>0?16:0)|(p.flT>0?32:0)|(p.dv>0?64|(p.dvs>0?128:0)|(p.dvh?256:0):0),Math.max(0,R((p.kT||0)*100)),Math.max(0,R((p.hdT||0)*100)),R(p.st*100));
@@ -1824,7 +1849,7 @@ function snap(){
   b:[R(b.x),R(b.y),R(b.z),R(b.vx),R(b.vy),R(b.vz),ix(b.own),ix(b.tgt),b.shot?1:0,b.ap||0],p:P,
   rs:r?[r.type,r.team,ix(r.tk),r.ready?1:0,r.aa==null?null:R(r.aa*100),R(r.x),R(r.y)]:null,
   bn:NET.bn,wh:NET.wh,gt:S.gTeam==null?-1:S.gTeam,gs:ix(S.gSc),gd:S.gSide||0,se:fu?NET.seats:undefined,
-  ak:S.ps.map(p=>{const C=hc(p);return C&&C!==LOC?C.ic||0:0}),st:fu?[S.st.sh[0],S.st.sh[1],R(S.st.po[0]),R(S.st.po[1])]:undefined,lg:fu||S.phase!=='play'?S.log.slice(-12).map(g=>[g.m,g.team,String(g.who).slice(0,16)]):undefined};
+  ak:S.ps.map(p=>{const C=hc(p);return C&&C!==LOC?C.ic||0:0}),st:fu?[S.st.sh[0],S.st.sh[1],R(S.st.po[0]),R(S.st.po[1])]:undefined,lg:fu||lgNew()?S.log.slice(-12).map(g=>[g.m,g.team,String(g.who).slice(0,16)]):undefined};
 }
 function netHostOut(){NET.fr++;const now=performance.now(),iv=NET.seats&&NET.seats.length>8?62:50,l=NET.lso||0;
  {const r=NET.room;if(r&&r.setGmSlow&&now-(NET.dcT||0)>300){NET.dcT=now;let all=true;for(const z of NET.seats||[])if(z[0]!==NET.me&&!r.dcOpen(z[0])){all=false;break}r.setGmSlow(all)}}
@@ -2715,18 +2740,21 @@ function rplEnd(sv){if(!sv)return;S.ps.forEach((p,i)=>RF.forEach((f,k)=>{p[f]=sv
 const TEMPO=.82;
 let last=0,acc=0;
 function frame(ts){
- const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;
+ const raw=(ts-last)/1000||0,dt0=Math.min(.05,raw);last=ts;
  rplTick(dt0);const dt=dt0*slowF();
  if(S&&S.net==='client'){clientStep(dt0);acc=0}
  else{
   if(S&&S.net==='host')netHostIn();
-  acc+=dt*TEMPO;while(acc>=1/60){simSave();step(1/60);acc-=1/60}
+  acc+=(S&&S.net==='host'?Math.min(.15,raw)*slowF():dt)*TEMPO;let ns=0;while(acc>=1/60&&ns++<10){simSave();step(1/60);acc-=1/60}if(acc>1/60)acc=1/60
   if(S&&S.net==='host')netHostOut();
  }
  /* the game steps about 49 times a second but the screen draws 60~120 times: draw in-between positions so nothing stops and jumps */
  rplRec(dt);
  const bl=S&&S.net!=='client'?simBlend(acc*60):null;
- const rp=rplBegin();render(rp?dt0:dt);rplEnd(rp);if(bl)simRestore(bl);hud();perfAdapt(dt0);requestAnimationFrame(frame);
+ const R=R3;if(R)R.rdt=(R.rdt||0)+(dt0);
+ if(R&&R.cap&&S&&S.net==='host'&&ts-(R.lr||0)<31){if(bl)simRestore(bl)}
+ else{if(R){R.lr=ts}const rp=rplBegin(),rd=R?Math.min(.1,R.rdt):dt0;render(rp?rd:rd*(dt0?dt/dt0:1));rplEnd(rp);if(bl)simRestore(bl);if(R)R.rdt=0}
+ hud();perfAdapt(dt0);requestAnimationFrame(frame);
 }
 function simSave(){if(!S)return;for(const p of S.ps){p.qx=p.x;p.qy=p.y}const b=S.b;b.qx=b.x;b.qy=b.y;b.qz=b.z}
 function simBlend(u){
@@ -2747,6 +2775,7 @@ function perfAdapt(dt){
   if(R.lq===3){R.pr=1;R.rd.setPixelRatio(1);R.w=0;R.sun.castShadow=false}
   if(R.lq===4){R.pr=Math.min(R.pr,.9);R.rd.setPixelRatio(R.pr);R.w=0;R.cf.pts.visible=false;R.cfx=0}
  }
+ else if(R.lq>=4&&!R.cap&&S.net==='host'&&isTouch&&R.ft>1/50&&R.fs>3.5)R.cap=1
 }
 try{R3=init3D()}catch(e){R3=null}
 if(R3)loadModels();

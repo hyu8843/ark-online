@@ -60,7 +60,7 @@ cd tests && npm install && ./run.sh
 
 ## 지금 상황 (2026-12-18)
 
-- 버전 65까지 올렸어요.
+- 버전 66까지 올렸어요.
 - 버전 55 (사용자: 참고 영상처럼 선수 동작 자세히, 달릴 때 다리가 뒤로 너무 높이 올라감 / 바닥은 사막 유지 / 경기장 밖 사막을 사실적으로):
   - 선수 동작: 힉스필드 3D 동작 라이브러리(Meshy 녹화 동작)를 `3d_rigging`(동작 하나 8크레딧, 총 64)으로 받아서 `mdl/anim.json`에 뼈마다 '쉬는 자세에서 돈 만큼'으로 저장(`lab/animx.py`).
     동작: idle(0), walk(Casual_Walk 30), jog(Run_02 14), sprint(Lean_Forward_Sprint 509), back(Walk_Backward 544), left/right(Cautious_Crouch_Walk 525/526, 수비 옆걸음), kick(Kick_a_Soccer_Ball 410, 엉덩이 좌우 돌림은 뺌).
@@ -269,3 +269,4 @@ cd tests && npm install && ./run.sh
 - v63: 모래 효과(sandPuff 먼지 Points 셰이더, sandMark 발자국·슬라이딩 자국 InstancedMesh, sandFeet가 보폭마다 찍음; 다시보기 중에는 자국 안 찍음). 골: slowF 슬로모션(.28배, 화면마다 각자), RPL 버퍼(30Hz, 최대 240장)로 골 4초 뒤 다시보기(0.8배, 낮은 공 카메라, #rpl 레터박스) — 게임/네트워크 상태는 건드리지 않고 그리기 직전에만 바꿨다 되돌림. S.gt 4→6.1. 하늘: img/sky.jpg(힉스필드 4:1 파노라마, 이음매 처리)를 하늘 구 위쪽 절반에.
 - v64: 선수 모델 6개 교체(팀마다 3명: mdl/p0·p2·p4 = 2특작, p1·p3·p5 = 정보학교, 키퍼 제외 p.i%3으로 고름; 힉스필드 앞·옆·뒤 그림 → multi_image_to_3d). 동작 11개 추가(anim.json?v=6: shot, throw, gkcatch, slide2, stomp, protest, wave, knee, vict, clap, breath). 슛 p.shT, 높은 공 잡는 키퍼 p.ctT, 스로인은 준비 중 'thr' 자세 + 공을 손에 들고(R.bho) 던지면 p.thT 'thr2'. 골: 득점자 knee, 같은 편 CEL 5가지, 실점 팀 CON(항의·발 구르기·숨 고르기). 관중석 crowd3, 골 때 crowdg로 바뀜(R.crm), 콘크리트 conc, 골문 앞 다져진 모래 worn, PC는 모래 노멀맵 sandn(onBeforeCompile로 따로 반복), 로비 배경 lobby1·lobby2.
 - v65: 경기장 밖 사막 동물(mdl/camel·fox·lizard.glb, 힉스필드 image_to_3d, 뼈대 없음). 걷기는 정점 셰이더(ANI 표: lt 배 아래 다리를 엉덩이 기준 앞뒤로, 대각선 쌍; 여우 꼬리 흔들기; 도마뱀은 몸 S자 흔들기). animalsInit/animalsStep: 낙타 줄지어 경기장 둘레(평평한 땅 안) 돌기, 사막여우 골대 뒤 종종걸음·멈춰 두리번, 도마뱀 빠르게 달리다 멈춤(휴대폰은 마리 수 줄임). 지평선 풍경 img/hz_town·hz_palm·hz_dune.webp(하늘 오려냄, 위/옆/아래 가장자리 흐림)를 HZS 표대로 반지름 6500에 곡면 띠로 세우고, 보이는 모래 언덕 선 위에 둠; 그 방향 메사는 뺌.
+- v66: 휴대폰 방장 + 11명 대응. (1) 직접 연결로 보내는 경기 상태를 바이트로(gmEnc/gmDec, 손님이 presence bv:GBV로 읽을 수 있다고 알린 경우만): 공·선수·입력 확인을 16비트 숫자로, 자주 안 바뀌는 칸(GSL: 점수·전후반·배너·휘슬 등)은 바뀔 때+3번 더, 6번째마다 한 번 보내고 손님은 이전 값 유지. 좌석 목록(se)은 48번째마다. 기록(lg)은 바뀔 때만(lgNew). 손님 10명 시험에서 방장 업로드 141→88KB/s. (2) 방장 게임 시간은 화면이 느려도 제 속도(프레임당 최대 .15초 몫, 10걸음). (3) 휴대폰 방장이 화질을 다 내려도 느리면 화면만 약 30번/초로 그림(R.cap), 경기·통신은 매 프레임. (4) 온라인 경기 중 화면 꺼짐 막기(wakeOn/wakeOff, Wake Lock). (5) 첫 중계 서버에 못 붙어 예비 서버로 간 사람은 15~20초마다 첫 서버를 다시 시도해 돌아옴(같은 곳에서 여럿이 한꺼번에 들어오면 방이 둘로 갈라지던 문제). 시험: lab/mp11.py (보이지 않는 브라우저 11개로 방장 1+손님 10).
