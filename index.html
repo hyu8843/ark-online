@@ -171,6 +171,13 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
 #fst .tiny{margin:4px 0 0}
 #fst .btnrow .big{margin-top:10px;font-size:17px;min-height:44px}
 @media(prefers-reduced-motion:reduce){#banner{transition:none}}
+#rpl{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+#rpl.on{opacity:1}
+#rpl:before,#rpl:after{content:'';position:absolute;left:0;right:0;height:7%;background:#000}
+#rpl:before{top:0}#rpl:after{bottom:0}
+#rpl span{position:absolute;left:18px;bottom:calc(7% + 12px);display:flex;align-items:center;gap:7px;font:800 15px "Noto Sans KR",sans-serif;color:#fff;background:rgba(10,10,10,.6);padding:5px 12px 5px 10px;border-radius:6px;letter-spacing:.04em}
+#rpl span:before{content:'';width:9px;height:9px;border-radius:50%;background:#e5413b;animation:rpb 1s infinite}
+@keyframes rpb{50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -178,6 +185,7 @@ kbd{font:700 13px 'Noto Sans KR',sans-serif;background:#1a2029;border:1px solid 
 <div id="stage">
   <canvas id="gl" aria-label="3D 축구 경기장"></canvas>
   <canvas id="cv" aria-hidden="true"></canvas>
+  <div id="rpl" aria-hidden="true"><span>다시보기</span></div>
   <div id="hud">
     <div class="sb" role="status" aria-label="점수"><span class="tc"><i class="kc h"></i><i class="em h"></i>2특작</span><span class="sc"><strong id="s0">0</strong><i></i><strong id="s1">0</strong></span><span class="tc">정보학교<i class="em a"></i><i class="kc a"></i></span><em id="clk"><small>전반</small>00:00</em></div>
     <div class="tools"><button id="fsb" type="button">전체 화면</button><button id="camb" type="button">시점</button><button id="snd" type="button">소리 켬</button><button id="pz" type="button">일시정지</button></div>
@@ -1167,7 +1175,7 @@ function goal(team){
  const b=S.b;S.score[team]++;S.gTeam=team;
  /* a shot the keeper or a defender only parried in still belongs to the shooter, not an own goal */
  const sc=b.lt===team&&b.last?b.last:(b.shP&&b.shP.team===team&&b.shK===b.kn?b.shP:null);
- S.phase='goal';S.gt=4;S.nextKO=1-team;b.own=null;S.gSc=sc;S.gSide=b.x<W/2?0:1;
+ S.phase='goal';S.gt=6.1;S.nextKO=1-team;b.own=null;S.gSc=sc;S.gSide=b.x<W/2?0:1;
  const who=sc?`${sc.num} ${sc.name}`:'자책골';
  S.log.push({m:minute(),team,who});
  banner('골!',`${TEAMS[team].name} · ${who}`,3.4);snd('goal');
@@ -1268,7 +1276,7 @@ function areaPath(c,left){
  else{c.moveTo(sx+Math.cos(Math.PI-a)*CC,gy+Math.sin(Math.PI-a)*CC);c.arc(sx,gy,CC,Math.PI-a,Math.PI+a)}
 }
 /* artwork made with Higgsfield: kit fabrics, sand pitch, ad boards (team crests are used by the menu and score bar through CSS) */
-const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1','crowd','rock','ads']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
+const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1','crowd','rock','ads','sky']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
 const imgOK=n=>{const i=IMG[n];return !!(i&&i.complete&&i.naturalWidth)};
 function drawCourt(c){
  /* a desert sand pitch: sand photo (made with Higgsfield, tiled), raked bands, wind ripples, scuffed goalmouths, pebbles and chalk lines */
@@ -1713,7 +1721,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 62':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 63':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2068,9 +2076,12 @@ function desert3D(T,sc){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(cl,3));g.setIndex(ix);
   sc.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide})))}
  /* sky dome: pale dusty blue overhead, warm haze at the horizon, a bright glow around the sun */
- {const st2=tex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5f93c4');gr.addColorStop(.3,'#93b5d2');gr.addColorStop(.43,'#cfd3cf');gr.addColorStop(.49,'#ead9bd');gr.addColorStop(1,'#ead9bd');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ {const st2=tex(isTouch?1024:2048,isTouch?512:1024,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5f93c4');gr.addColorStop(.3,'#93b5d2');gr.addColorStop(.43,'#cfd3cf');gr.addColorStop(.49,'#ead9bd');gr.addColorStop(1,'#ead9bd');g.fillStyle=gr;g.fillRect(0,0,w,h);
+   /* the sky photo (made with Higgsfield) covers the upper half; fade it into plain colour at the top, where the sphere pinches, and into the haze at the horizon */
+   if(imgOK('sky')){g.drawImage(IMG.sky,0,0,w,h*.5);let f=g.createLinearGradient(0,0,0,h*.14);f.addColorStop(0,'rgba(84,130,182,1)');f.addColorStop(1,'rgba(84,130,182,0)');g.fillStyle=f;g.fillRect(0,0,w,h*.14);
+    f=g.createLinearGradient(0,h*.4,0,h*.5);f.addColorStop(0,'rgba(234,217,189,0)');f.addColorStop(1,'rgba(234,217,189,1)');g.fillStyle=f;g.fillRect(0,h*.4,w,h*.1)}
    const sx=w*.62,sy=h*.2,rg2=g.createRadialGradient(sx,sy,0,sx,sy,h*.5);rg2.addColorStop(0,'rgba(255,250,235,.95)');rg2.addColorStop(.06,'rgba(255,244,220,.6)');rg2.addColorStop(1,'rgba(255,240,210,0)');g.fillStyle=rg2;g.fillRect(0,0,w,h)});
-  st2.wrapS=T.RepeatWrapping;
+  st2.wrapS=T.RepeatWrapping;if(!imgOK('sky'))IMG.sky.addEventListener('load',()=>{st2.redraw();st2.needsUpdate=true});
   sc.add(new T.Mesh(new T.SphereGeometry(14000,32,16),new T.MeshBasicMaterial({map:st2,side:T.BackSide,fog:false,depthWrite:false})))}
 }
 function init3D(){
@@ -2155,7 +2166,21 @@ function init3D(){
  const ballT=tex(256,128,(g,w,h)=>{g.fillStyle='#fafafa';g.fillRect(0,0,w,h);g.fillStyle='#1d1d1d';for(let r=0;r<4;r++)for(let i=0;i<8;i++){const x=i*32+(r%2)*16+8,y=16+r*32;g.beginPath();for(let k=0;k<5;k++){const a=k*1.2566-1.57;g.lineTo(x+Math.cos(a)*9,y+Math.sin(a)*9)}g.fill()}});
  const ball=new T.Mesh(new T.SphereGeometry(BR,20,14),new T.MeshPhongMaterial({map:ballT,shininess:60,specular:0x444444}));ball.castShadow=true;sc.add(ball);
  const dustT=tex(32,32,(g,w,h)=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(230,236,240,.9)');r.addColorStop(1,'rgba(230,236,240,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
- const dust=[];for(let i=0;i<40;i++){const d=new T.Sprite(new T.SpriteMaterial({map:dustT,transparent:true,depthWrite:false,opacity:0}));d.visible=false;d.t=0;sc.add(d);dust.push(d)}
+ const dust=[];
+ /* sand underfoot: puffs of dust (one draw of points) and footprints / slide marks pressed into the pitch that fade away (one instanced draw) */
+ const sandT=tex(64,64,(g,w,h)=>{for(let i=0;i<7;i++){const x=20+Math.random()*24,y=20+Math.random()*24,r0=11+Math.random()*9,r=g.createRadialGradient(x,y,0,x,y,r0);r.addColorStop(0,'rgba(255,255,255,.75)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)}});
+ const ND=isTouch?110:240,dgeo=new T.BufferGeometry(),dpa=new Float32Array(ND*3),dsa=new Float32Array(ND*2);
+ dgeo.setAttribute('position',new T.BufferAttribute(dpa,3));dgeo.setAttribute('sa',new T.BufferAttribute(dsa,2));
+ const dmat=new T.ShaderMaterial({uniforms:{map:{value:sandT},k:{value:500},col:{value:new T.Color(0xf3e5cb)}},transparent:true,depthWrite:false,
+  vertexShader:'attribute vec2 sa;varying float va;uniform float k;void main(){va=sa.y;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sa.x*k/max(1.,-mv.z);gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float va;void main(){float a=texture2D(map,gl_PointCoord).a*va;if(a<.01)discard;gl_FragColor=vec4(col,a);}'});
+ const dpts=new T.Points(dgeo,dmat);dpts.frustumCulled=false;dpts.visible=false;sc.add(dpts);
+ const NF=isTouch?260:560,fpg=new T.PlaneGeometry(1,1);fpg.rotateX(-Math.PI/2);
+ const fbt=new T.InstancedBufferAttribute(new Float32Array(NF).fill(-999),1),fkd=new T.InstancedBufferAttribute(new Float32Array(NF),1);fpg.setAttribute('bt',fbt);fpg.setAttribute('kd',fkd);
+ const fpm=new T.ShaderMaterial({uniforms:{tm:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  vertexShader:'attribute float bt;attribute float kd;varying vec2 vu;varying float va,vk;uniform float tm;void main(){vu=uv-.5;vk=kd;float age=tm-bt;va=clamp(1.-age/(kd>.5?12.:8.),0.,1.)*clamp(age*10.,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 vu;varying float va,vk;void main(){float a;if(vk>.5){a=(1.-smoothstep(.22,.5,abs(vu.y)))*(1.-smoothstep(.3,.5,abs(vu.x)))*(.7+.3*sin(vu.y*55.))*.26;}else{vec2 q=vu*2.;a=(1.-smoothstep(.7,1.,length(q*vec2(1.,1.15-.25*q.x))))*smoothstep(.03,.1,abs(vu.x+.12))*(.85+.15*sin(vu.x*60.))*.42;}a*=va;if(a<.01)discard;gl_FragColor=vec4(.38,.25,.13,a);}'});
+ const fpi=new T.InstancedMesh(fpg,fpm,NF);fpi.frustumCulled=false;fpi.renderOrder=-1;sc.add(fpi);
  const bsh=new T.Mesh(new T.CircleGeometry(BR*1.15,18),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.45,depthWrite:false}));bsh.rotation.x=-Math.PI/2;bsh.position.y=.7;sc.add(bsh);
  const trail=[];for(let i=0;i<10;i++){const t=new T.Mesh(new T.SphereGeometry(BR,10,8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.15,depthWrite:false}));t.visible=false;sc.add(t);trail.push(t)}
  const NC=180,cgeo=new T.BufferGeometry();cgeo.setAttribute('position',new T.BufferAttribute(new Float32Array(NC*3),3));cgeo.setAttribute('color',new T.BufferAttribute(new Float32Array(NC*3),3));
@@ -2167,10 +2192,10 @@ function init3D(){
  const prr=new T.Mesh(new T.RingGeometry(12,14.6,44),new T.MeshBasicMaterial({color:0x4aa3ff,transparent:true,opacity:.95,depthWrite:false}));prr.rotation.x=-Math.PI/2;prr.position.y=.9;prr.visible=false;sc.add(prr);
  const mark=new T.Mesh(new T.RingGeometry(8,10,28),new T.MeshBasicMaterial({color:0x4aa3ff}));mark.rotation.x=-Math.PI/2;mark.position.y=.8;sc.add(mark);
  /* nothing in the stadium moves: compute those matrices once instead of every frame */
- {const dyn=new Set([pg,ball,ring,mark,prr,bsh,sun,sun.target,cpts,...dust,...trail]);
+ {const dyn=new Set([pg,ball,ring,mark,prr,bsh,sun,sun.target,cpts,dpts,fpi,...dust,...trail]);
   sc.traverse(o=>{if(o===sc)return;for(let x=o;x&&x!==sc;x=x.parent)if(dyn.has(x))return;o.updateMatrix();o.matrixAutoUpdate=false})}
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const t of TEX){if(t.redraw)t.redraw();t.needsUpdate=true}});
- return {v1:new T.Vector3(),v2:new T.Vector3(),pr:Math.min(devicePixelRatio||1,isTouch?1.1:2),lq:0,ft:0,fs:0,T,rd,sc,cam,sun,pg,ball,ring,mark,prr,pm:[],game:null,w:0,h:0,ct:{x:0,z:0},ch:300,cd:600,lb:{x:W/2,y:H/2},clock:0,bsh,dust,di:0,trail,th:[],nets,crowd:crowdT,cf:{geo:cgeo,pts:cpts,v:[],on:false}};
+ return {v1:new T.Vector3(),v2:new T.Vector3(),pr:Math.min(devicePixelRatio||1,isTouch?1.1:2),lq:0,ft:0,fs:0,T,rd,sc,cam,sun,pg,ball,ring,mark,prr,pm:[],game:null,w:0,h:0,ct:{x:0,z:0},ch:300,cd:600,lb:{x:W/2,y:H/2},clock:0,bsh,dust,di:0,sfx:{geo:dgeo,mat:dmat,pts:dpts,pa:dpa,sa:dsa,v:new Float32Array(ND*3),l:new Float32Array(ND),L:new Float32Array(ND),s:new Float32Array(ND),g:new Float32Array(ND),a:new Float32Array(ND),i:0,n:ND},fp:{m:fpi,mat:fpm,bt:fbt,kd:fkd,i:0,n:NF,lo:1e9,hi:-1,mt:new T.Matrix4(),q:new T.Quaternion(),v:new T.Vector3(),sv:new T.Vector3(),up:new T.Vector3(0,1,0)},trail,th:[],nets,crowd:crowdT,cf:{geo:cgeo,pts:cpts,v:[],on:false}};
 }
 let VMAT=null;
 function bakeG(g,mat){
@@ -2368,6 +2393,33 @@ function animQ(m,p,dt){
 function poseQ(m){
  for(const [d,b,j] of m.q){m.tq.setFromEuler(d.rotation).multiply(j.base).multiply(j.PB);b.quaternion.copy(j.Ai).multiply(j.PBi).multiply(m.tq).multiply(j.A).multiply(j.L0)}
 }
+/* sand dust: n puffs at scene point x,y,z, size sz, spread speed spd, rising speed up */
+function sandPuff(R,x,y,z,n,sz,spd,up){const F=R.sfx;if(!F)return;if(R.lq>=4)n=Math.ceil(n/2);
+ for(let k=0;k<n;k++){const i=F.i++%F.n,a=Math.random()*6.283,v=spd*(.4+Math.random()*.6);F.pa[i*3]=x+Math.cos(a)*2;F.pa[i*3+1]=y;F.pa[i*3+2]=z+Math.sin(a)*2;
+  F.v[i*3]=Math.cos(a)*v;F.v[i*3+1]=up*(.5+Math.random()*.7);F.v[i*3+2]=Math.sin(a)*v;F.L[i]=F.l[i]=.8+Math.random()*.7;F.s[i]=sz*(.7+Math.random()*.5);F.g[i]=sz*(1.3+Math.random()*1.2);F.a[i]=.55+Math.random()*.25}}
+function sandStep(R,dt){const F=R.sfx;if(!F)return;let live=0;
+ for(let i=0;i<F.n;i++){if(F.l[i]<=0){F.sa[i*2]=F.sa[i*2+1]=0;continue}live++;F.l[i]-=dt;const u=1-Math.max(0,F.l[i])/F.L[i],d=Math.exp(-dt*2.4);
+  F.v[i*3]*=d;F.v[i*3+2]*=d;F.v[i*3+1]=F.v[i*3+1]*Math.exp(-dt*1.6)-5*dt;F.pa[i*3]+=F.v[i*3]*dt;F.pa[i*3+1]=Math.max(.5,F.pa[i*3+1]+F.v[i*3+1]*dt);F.pa[i*3+2]+=F.v[i*3+2]*dt;
+  F.sa[i*2]=F.s[i]+F.g[i]*Math.sqrt(u);F.sa[i*2+1]=F.a[i]*Math.min(1,u*10)*Math.pow(1-u,1.3)}
+ F.pts.visible=live>0;if(live){F.geo.attributes.position.needsUpdate=true;F.geo.attributes.sa.needsUpdate=true;F.mat.uniforms.k.value=R.rd.domElement.height*.5/Math.tan(R.cam.fov*Math.PI/360)}
+ const P=R.fp;P.mat.uniforms.tm.value=R.clock;
+ if(P.hi>=0){for(const a of [P.m.instanceMatrix,P.bt,P.kd]){const w=a.itemSize;a.updateRange.offset=P.lo*w;a.updateRange.count=(P.hi-P.lo+1)*w;a.needsUpdate=true}P.lo=1e9;P.hi=-1}}
+/* a footprint (kind 0) or slide mark (kind 1) on the sand, len along angle ry */
+function sandMark(R,x,z,ry,len,wid,kind){const P=R.fp;if(!P||RPL.on)return;const i=P.i++%P.n;
+ P.q.setFromAxisAngle(P.up,ry);P.mt.compose(P.v.set(x,.4,z),P.q,P.sv.set(len,1,wid));P.m.setMatrixAt(i,P.mt);P.bt.setX(i,R.clock);P.kd.setX(i,kind);P.lo=Math.min(P.lo,i);P.hi=Math.max(P.hi,i)}
+/* each player: footprints every stride, dust when sprinting, a furrow and spray while sliding, a burst when a keeper lands or someone falls */
+function sandFeet(R,m,p,sp){
+ const x=m.root.position.x,z=m.root.position.z;
+ if(m.fpx===undefined||Math.abs(x-m.fpx)+Math.abs(z-m.fpz)>90){m.fpx=x;m.fpz=z;m.fps=1;return}
+ if(p.sl>0&&!m.slp){m.slp=1;sandPuff(R,x,2,z,6,10,45,16)}else if(!(p.sl>0))m.slp=0;
+ if(p.flT>0&&!m.flp){m.flp=1;sandPuff(R,x,2,z,6,11,40,14)}else if(!(p.flT>0))m.flp=0;
+ if(p.dv>0){const u=1-p.dv/DIVE;if(u>.55&&!m.dvl){m.dvl=1;const k=sp>1?18/sp:0;sandPuff(R,x+p.vx*k,2,z+p.vy*k,9,13,55,18)}}else m.dvl=0;
+ const dx=x-m.fpx,dz=z-m.fpz,d=Math.hypot(dx,dz),a=Math.atan2(-dz,dx);
+ if(p.sl>0){if(d>6){m.fpx=x;m.fpz=z;sandMark(R,x-Math.cos(a)*5,z+Math.sin(a)*5,a,15,10,1);if(Math.random()<.6)sandPuff(R,x,2,z,1,9,25,12)}return}
+ if(p.dv>0||p.flT>0||sp<20){if(d>30){m.fpx=x;m.fpz=z}return}
+ if(d>=14+sp*.24){m.fpx=x;m.fpz=z;m.fps=-m.fps;const o=2.6*m.fps;
+  sandMark(R,x+Math.sin(a)*o,z+Math.cos(a)*o,a,7.5,3.2,0);
+  if(sp>RUN*.85&&Math.random()<(p.spr?.8:.4))sandPuff(R,x-Math.cos(a)*3,1.5,z+Math.sin(a)*3,1,6,18+sp*.05,9)}}
 function puff(R,x,y,s){const d=R.dust[R.di++%R.dust.length];d.visible=true;d.t=.45;d.position.set(x-W/2,3,y-H/2+s*3);d.scale.set(9,9,1);d.material.opacity=.5}
 function render3D(dt){
  const R=R3,T=R.T;
@@ -2385,7 +2437,7 @@ function render3D(dt){
    m.root.position.set(p.x-W/2,0,p.y-H/2);const ry=Math.atan2(-p.fy,p.fx);
    /* lean into turns: the faster the facing swings, the more the body tips toward the inside */
    {let w=0;if(m.ry!==null&&dt>0){w=ry-m.ry;w=Math.atan2(Math.sin(w),Math.cos(w))/dt}m.ry=ry;m.ln+=(cl(-w*.045,-.32,.32)*Math.min(1,sp/120)-m.ln)*Math.min(1,dt*7)}
-   m.root.rotation.y=ry;
+   m.root.rotation.y=ry;sandFeet(R,m,p,sp);
    m.sf+=((p.spr&&sp>RUN*.95&&p.sl<=0?1:0)-m.sf)*Math.min(1,dt*6);const f=m.sf;
    m.rn+=(run-m.rn)*Math.min(1,dt*9);const r=m.rn,s0=Math.sin(p.ph),c0=Math.cos(p.ph);
    const A=(.55+.4*f)*r,KF=(1.05+.65*f)*r;
@@ -2432,7 +2484,11 @@ function render3D(dt){
   if(d>0&&d<80)bm.rotateOnWorldAxis(R.v1.set(dz,0,-dx).normalize(),d/BR);
   R.lb={x:b.x,y:b.y};
   bm.position.set(b.x-W/2,BR+b.z,b.y-H/2);
+  {const bx=b.x-W/2,bz=b.y-H/2,bs=hyp(b.vx,b.vy);if(b.kn!==R.bkn){if(R.bkn!==undefined&&b.z<8)sandPuff(R,bx,2,bz,3,7,35,12);R.bkn=b.kn}
+   if((R.bzl||0)>5&&b.z<1)sandPuff(R,bx,1.5,bz,Math.min(5,2+(R.bzl/40|0)),8,30,10);R.bzl=b.z;
+   if(b.z<1&&!b.own&&bs>480&&Math.random()<dt*12)sandPuff(R,bx,1.5,bz,1,6,15,8)}
   R.bsh.visible=true;R.bsh.position.x=b.x-W/2;R.bsh.position.z=b.y-H/2;{const q=Math.min(1,b.z/90);R.bsh.scale.setScalar(1+q*.9);R.bsh.material.opacity=.45-.3*q}
+  sandStep(R,dt);
   for(const d of R.dust){if(!d.visible)continue;d.t-=dt;if(d.t<=0){d.visible=false;continue}const u=1-d.t/.45;d.scale.set(9+16*u,9+16*u,1);d.position.y=3+6*u;d.material.opacity=.45*(1-u)}
   // ball trail
   const bs=hyp(b.vx,b.vy);
@@ -2454,12 +2510,13 @@ function render3D(dt){
  {const on=S&&S.ctrl&&S.ctrl.spr&&hyp(S.ctrl.vx,S.ctrl.vy)>RUN?1:0;R.sk=(R.sk||0)+(on-(R.sk||0))*Math.min(1,dt*4);fov=Math.round((fov+R.sk*5)*20)/20}
  if(R.cam.fov!==fov){R.cam.fov=fov;R.cam.updateProjectionMatrix()}
  if(S&&S.myShot>0){S.myShot-=dt;if(S.phase!=='play'||S.b.own)S.myShot=0}
- const me=near&&S&&S.ctrl&&S.phase!=='goal'&&!(S.myShot>0)?S.ctrl:null,fo=me||b;
+ const me=near&&S&&S.ctrl&&S.phase!=='goal'&&!RPL.on&&!(S.myShot>0)?S.ctrl:null,fo=me||b;
  let fx=(fo.x-W/2)*(near?.96:.9),fz=(fo.y-H/2)*(near?.78:.68);
  if(me){fx=me.x-W/2;fz=me.y-H/2;fx+=cl((me.vx||0)*.25,-60,60);fz+=cl((me.vy||0)*.12,-25,25)}
  else if(S&&S.phase==='play'){fx+=cl((b.vx||0)*.18,-90,90);fz+=cl((b.vy||0)*.06,-25,25)}
  /* goal: first stay on the ball in the net, then glide slowly over to the scorer (timed here, so a guest sees the same) */
  let kr=me?5:near&&S&&S.myShot>0?4.5:3.2;
+ if(RPL.on){fx=b.x-W/2;fz=b.y-H/2;h*=.46;dd*=.5;kr=3.2}
  if(S&&S.phase==='goal'){const t=R.gT||0;if(t<1.5){h*=.85;dd*=.85;kr=2.4}else{const q=S.gSc||b;fx=q.x-W/2;fz=q.y-H/2+10;h*=.52;dd*=.52;kr=.6+Math.min(1,(t-1.5)/1.2)*.9}}
  const k=1-Math.exp(-dt*kr);
  R.ct.x+=(fx-R.ct.x)*k;R.ct.z+=(fz-R.ct.z)*k;R.ch+=(h-R.ch)*k;R.cd+=(dd-R.cd)*k;
@@ -2545,19 +2602,50 @@ function radar(c){
 }
 function render(dt){if(R3){render3D(dt);overlay3D()}else render2D()}
 
+/* goal moment: slow motion as the ball goes in, then a replay of the last seconds before the restart.
+   Each screen records and plays it by itself (solo, host and guest alike), so the game and the network are never touched. */
+const RF=['x','y','vx','vy','fx','fy','ph','spr','sl','dv','dvs','dvh','flT','hdT','kT','tkT','stun','gkh'],RB=['x','y','z','vx','vy','vz'];
+const RPL={t:0,on:false,buf:[],n:0,acc:0,gI:-1,st:0,pt:0,g:null};
+function rplSnap(o){const ps=S.ps,a=o||new Float32Array(ps.length*RF.length+RB.length+2);let k=0;
+ for(const p of ps)for(const f of RF)a[k++]=+p[f]||0;const b=S.b;for(const f of RB)a[k++]=+b[f]||0;a[k++]=b.own?ps.indexOf(b.own):-1;a[k++]=b.shot?1:0;return a}
+function rplPut(a,c,u){const ps=S.ps;let k=0;const L=(x,y)=>c&&Math.abs(y-x)<200?x+(y-x)*u:x;
+ for(const p of ps)for(const f of RF){p[f]=L(a[k],c?c[k]:0);k++}
+ const b=S.b;for(const f of RB){b[f]=L(a[k],c?c[k]:0);k++}const oi=a[k++];b.own=oi>=0?ps[oi]:null;b.shot=!!a[k++]}
+function rplUI(on){const e=$('rpl');if(e)e.classList.toggle('on',on)}
+function rplTick(dt){
+ if(!S){RPL.g=null;if(RPL.on){RPL.on=false;rplUI(0)}return}
+ if(RPL.g!==S){RPL.g=S;RPL.n=0;RPL.t=0;RPL.gI=-1;RPL.on=false;rplUI(0)}
+ if(S.phase==='goal'){
+  if(RPL.t===0)RPL.gI=RPL.n;RPL.t+=dt;
+  if(!RPL.on&&RPL.t>4&&RPL.gI>=0){const st=Math.max(0,RPL.gI-78);if(RPL.n-st>24){RPL.on=true;RPL.st=st;RPL.pt=0;rplUI(1)}}
+  if(RPL.on)RPL.pt+=dt*.8;
+ }else{if(RPL.t>0||S.phase==='half'){RPL.n=0;RPL.t=0;RPL.gI=-1}if(RPL.on){RPL.on=false;rplUI(0)}}
+}
+function slowF(){if(!S||S.phase!=='goal'||RPL.on)return 1;const t=RPL.t;return t<.2?1-.72*t/.2:t<1.5?.28:t<2?.28+.72*(t-1.5)/.5:1}
+function rplRec(dt){if(!S||RPL.on)return;if(!(S.phase==='play'||S.phase==='restart'||(S.phase==='goal'&&RPL.t<2.2)))return;
+ RPL.acc+=dt;if(RPL.acc<1/30)return;RPL.acc%=1/30;
+ if(RPL.n>=RPL.buf.length){if(RPL.buf.length<240)RPL.buf.push(null);else{RPL.buf.push(RPL.buf.shift());RPL.n--;if(RPL.gI>0)RPL.gI--}}
+ RPL.buf[RPL.n]=rplSnap(RPL.buf[RPL.n]);RPL.n++}
+function rplBegin(){if(!RPL.on||!S)return null;const fi=Math.min(RPL.n-1,RPL.st+RPL.pt*30),i=Math.floor(fi),u=fi-i,a=RPL.buf[i],c=i+1<RPL.n?RPL.buf[i+1]:null;
+ const sv={ps:S.ps.map(p=>RF.map(f=>p[f])),b:RB.map(f=>S.b[f]),own:S.b.own,shot:S.b.shot,ph:S.phase,gT:R3&&R3.gT};
+ rplPut(a,c,u);S.phase='play';return sv}
+function rplEnd(sv){if(!sv)return;S.ps.forEach((p,i)=>RF.forEach((f,k)=>{p[f]=sv.ps[i][k]}));RB.forEach((f,k)=>{S.b[f]=sv.b[k]});S.b.own=sv.own;S.b.shot=sv.shot;S.phase=sv.ph;if(R3)R3.gT=sv.gT}
+
 const TEMPO=.82;
 let last=0,acc=0;
 function frame(ts){
- const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
- if(S&&S.net==='client'){clientStep(dt);acc=0}
+ const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;
+ rplTick(dt0);const dt=dt0*slowF();
+ if(S&&S.net==='client'){clientStep(dt0);acc=0}
  else{
   if(S&&S.net==='host')netHostIn();
   acc+=dt*TEMPO;while(acc>=1/60){simSave();step(1/60);acc-=1/60}
   if(S&&S.net==='host')netHostOut();
  }
  /* the game steps about 49 times a second but the screen draws 60~120 times: draw in-between positions so nothing stops and jumps */
+ rplRec(dt);
  const bl=S&&S.net!=='client'?simBlend(acc*60):null;
- render(dt);if(bl)simRestore(bl);hud();perfAdapt(dt);requestAnimationFrame(frame);
+ const rp=rplBegin();render(rp?dt0:dt);rplEnd(rp);if(bl)simRestore(bl);hud();perfAdapt(dt0);requestAnimationFrame(frame);
 }
 function simSave(){if(!S)return;for(const p of S.ps){p.qx=p.x;p.qy=p.y}const b=S.b;b.qx=b.x;b.qy=b.y;b.qz=b.z}
 function simBlend(u){

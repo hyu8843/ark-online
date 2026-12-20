@@ -60,7 +60,7 @@ cd tests && npm install && ./run.sh
 
 ## 지금 상황 (2026-12-18)
 
-- 버전 62까지 올렸어요.
+- 버전 63까지 올렸어요.
 - 버전 55 (사용자: 참고 영상처럼 선수 동작 자세히, 달릴 때 다리가 뒤로 너무 높이 올라감 / 바닥은 사막 유지 / 경기장 밖 사막을 사실적으로):
   - 선수 동작: 힉스필드 3D 동작 라이브러리(Meshy 녹화 동작)를 `3d_rigging`(동작 하나 8크레딧, 총 64)으로 받아서 `mdl/anim.json`에 뼈마다 '쉬는 자세에서 돈 만큼'으로 저장(`lab/animx.py`).
     동작: idle(0), walk(Casual_Walk 30), jog(Run_02 14), sprint(Lean_Forward_Sprint 509), back(Walk_Backward 544), left/right(Cautious_Crouch_Walk 525/526, 수비 옆걸음), kick(Kick_a_Soccer_Ball 410, 엉덩이 좌우 돌림은 뺌).
@@ -266,3 +266,4 @@ cd tests && npm install && ./run.sh
 - v60: 같은 와이파이인데 '중계 서버'로 남던 문제. TURN 정보를 페이지 열 때 미리 받고(대기 8초), 직접 연결이 한 번 실패하면 다음 시도는 TURN만 써서 연결(NF, 번갈아 시도). 진단 글을 TURN 상태 기준으로 바꿈.
 - v61: TURN만 쓰는 시도일 때 제안(offer)에 r:1을 실어 방장도 TURN만 쓰게 맞춤(양쪽 relay↔relay). 진단 글에 방장 응답/방장 TURN 후보/ICE 상태 표시.
 - v62: 힉스필드 동작 6개 추가(slide 516, dive 465, header 466, fall 366, cheer 59, pump 403; OSH 표). 다이빙은 코드의 옆으로 눕히기 + 클립 팔다리, 왼쪽은 wrap.scale.x 반전. 팀마다 두 번째 선수 모델(mdl/p2·p3, 등번호 홀수 선수). 사진 질감: img/pitch.jpg(1024 모래), crowd.jpg, rock.jpg(바위산 uv), ads.jpg(가상 후원사 4개, 광고판에 우리 광고와 번갈아).
+- v63: 모래 효과(sandPuff 먼지 Points 셰이더, sandMark 발자국·슬라이딩 자국 InstancedMesh, sandFeet가 보폭마다 찍음; 다시보기 중에는 자국 안 찍음). 골: slowF 슬로모션(.28배, 화면마다 각자), RPL 버퍼(30Hz, 최대 240장)로 골 4초 뒤 다시보기(0.8배, 낮은 공 카메라, #rpl 레터박스) — 게임/네트워크 상태는 건드리지 않고 그리기 직전에만 바꿨다 되돌림. S.gt 4→6.1. 하늘: img/sky.jpg(힉스필드 4:1 파노라마, 이음매 처리)를 하늘 구 위쪽 절반에.
