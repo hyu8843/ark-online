@@ -1277,7 +1277,7 @@ function areaPath(c,left){
  else{c.moveTo(sx+Math.cos(Math.PI-a)*CC,gy+Math.sin(Math.PI-a)*CC);c.arc(sx,gy,CC,Math.PI-a,Math.PI+a)}
 }
 /* artwork made with Higgsfield: kit fabrics, sand pitch, ad boards (team crests are used by the menu and score bar through CSS) */
-const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1','crowd','rock','ads','sky','crowd3','crowdg','conc','worn','sandn']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
+const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1','crowd','rock','ads','sky','crowd3','crowdg','conc','worn','sandn','hz_town','hz_palm','hz_dune']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':n.startsWith('hz_')?'.webp':'.jpg');IMG[n]=im}
 const imgOK=n=>{const i=IMG[n];return !!(i&&i.complete&&i.naturalWidth)};
 function drawCourt(c){
  /* a desert sand pitch: sand photo (made with Higgsfield, tiled), raked bands, wind ripples, scuffed goalmouths, pebbles and chalk lines */
@@ -1724,7 +1724,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 64':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 65':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2013,6 +2013,8 @@ function tex(w,h,fn){
 function cloneT(t,rx,ry){const n=t.clone();n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(rx,ry);n.needsUpdate=true;TEX.push(n);return n}
 /* the desert around the stadium: a real dune field (heightmap with sharp crests and slip faces, sand texture), scattered rocks and dry scrub,
    hazy rocky ridges on the horizon and a sky dome with sun glow. Everything is built once and never moves. */
+/* far scenery strips: [picture, centre angle, angular width, height/width of the picture] */
+const HZS=[['hz_town',-Math.PI/2,.8,106/2048],['hz_palm',-Math.PI/2-1.05,.85,93/2048],['hz_dune',-Math.PI/2+1.1,1.0,171/2048]];
 function desert3D(T,sc){
  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const P=new Uint8Array(512);for(let i=0;i<256;i++)P[i]=i;for(let i=255;i>0;i--){const j=rn()*(i+1)|0,t=P[i];P[i]=P[j];P[j]=t}for(let i=0;i<256;i++)P[i+256]=P[i];
@@ -2059,6 +2061,7 @@ function desert3D(T,sc){
  /* sandstone buttes and mesas: steep layered cliffs with flat tops and a rubble skirt, red-orange bands, hazing out with distance */
  {const WH=new T.Color(0xffffff),parts=[],c0=new T.Color(0xb8693d),cl1=new T.Color(0xd39563),cd=new T.Color(0x84462a),cc=new T.Color(),NM=isTouch?12:28;
   for(let k=0;k<NM;k++){const a=k/NM*Math.PI*2+rn()*.18,rr=3600+rn()*4600,x=Math.cos(a)*rr*1.25,z=Math.sin(a)*rr,rad=220+rn()*620,h=220+rn()*560,sdk=rn()*50;
+   {const aa=Math.atan2(z,x);if(HZS.some(([,ac,sp])=>{let d=aa-ac;d=Math.atan2(Math.sin(d),Math.cos(d));return Math.abs(d)<sp/2+.12}))continue}
    const g=new T.CylinderGeometry(rad*.86,rad,h,isTouch?14:22,isTouch?5:8).toNonIndexed(),pp=g.attributes.position,col=new Float32Array(pp.count*3);
    for(let i=0;i<pp.count;i++){const px=pp.getX(i),py=pp.getY(i),pz=pp.getZ(i),an=Math.atan2(pz,px),yy=py/h+.5;
     let f=1+(vn(an*2.2+sdk,yy*1.5)-.5)*.55+(vn(an*7+sdk,yy*6)-.5)*.16;if(yy<.18)f*=1+(.18-yy)*2.2;
@@ -2078,6 +2081,16 @@ function desert3D(T,sc){
    pos.push(x,-60,z,x,h,z);tt.copy(rc).lerp(hz,.55+.25*vn(i*.05,2));cl.push(hz.r,hz.g,hz.b,tt.r,tt.g,tt.b);if(i<N)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(cl,3));g.setIndex(ix);
   sc.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide})))}
+ /* far scenery (Higgsfield photos, sky cut out): a desert town straight ahead, a palm oasis to the left, big dunes to the right */
+ for(const [n,ac,sp,hw] of HZS){
+  const RR=6500,N=24,h=RR*sp*hw*1.15,pos=[],uv=[],ix=[];
+  /* one flat base: on the highest dune line seen from the stands along the whole strip (nearer dunes would hide it otherwise) */
+  let hz=0;for(let i=0;i<=N;i++){const a=ac-sp/2+sp*i/N,ca=Math.cos(a),sa=Math.sin(a);hz=Math.max(hz,H0(ca*RR,sa*RR));for(let r=1800;r<RR;r+=300)hz=Math.max(hz,(H0(ca*r,sa*r)-150)*RR/r+150)}
+  const y0=hz-h*.42;
+  for(let i=0;i<=N;i++){const a=ac-sp/2+sp*i/N,x=Math.cos(a)*RR,z=Math.sin(a)*RR;pos.push(x,y0,z,x,y0+h,z);uv.push(i/N,0,i/N,1);if(i<N)ix.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
+  const t=new T.Texture(IMG[n]);t.anisotropy=4;const tf=()=>{t.image=IMG[n];t.needsUpdate=true};if(imgOK(n))tf();else IMG[n].addEventListener('load',tf);TEX.push(t);
+  sc.add(new T.Mesh(g,new T.MeshBasicMaterial({map:t,color:0xffe2c0,transparent:true,depthWrite:false,side:T.DoubleSide})))}
  /* sky dome: pale dusty blue overhead, warm haze at the horizon, a bright glow around the sun */
  {const st2=tex(isTouch?1024:2048,isTouch?512:1024,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5f93c4');gr.addColorStop(.3,'#93b5d2');gr.addColorStop(.43,'#cfd3cf');gr.addColorStop(.49,'#ead9bd');gr.addColorStop(1,'#ead9bd');g.fillStyle=gr;g.fillRect(0,0,w,h);
    /* the sky photo (made with Higgsfield) covers the upper half; fade it into plain colour at the top, where the sphere pinches, and into the haze at the horizon */
@@ -2300,7 +2313,7 @@ function makeP(p){
 /* real 3D players (made with Higgsfield: picture -> rigged model): one skinned model per team and one keeper, cloned per player (1 draw call each).
    The code model's joints (legs, shins, arms, elbows, head) are kept as empty objects that the pose code below still sets every frame;
    poseQ copies those angles onto the matching bones, so running, kicks, tackles, slides and dives all carry over. ?oldp keeps the old code players. */
-const MDL={on:0,q:[null,null,null,null,null],an:null};
+const MDL={on:0,q:[null,null,null,null,null],an:null,ani:{}};
 const QJ=[['legs',0,'LeftUpLeg'],['legs',1,'RightUpLeg'],['shins',0,'LeftLeg'],['shins',1,'RightLeg'],['arms',0,'LeftArm'],['arms',1,'RightArm'],['elbows',0,'LeftForeArm'],['elbows',1,'RightForeArm'],['head',-1,'Head']];
 function loadModels(){
  if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils||/[?&]oldp/.test(location.search))return;
@@ -2308,6 +2321,7 @@ function loadModels(){
  /* p0/p1 the two kits, gk the keeper, p2/p3 a second face and build for each kit (optional: if they fail the first ones are used) */
  const done=()=>{if(++n<8||!MDL.an)return;sc.forEach((g,i)=>{if(g)try{MDL.q[i]=prepM(g,i===2)}catch(e){console.warn(e)}});if(MDL.q[0]&&MDL.q[1]&&MDL.q[2]){MDL.on=1;if(R3)R3.game=null}};
  fetch('mdl/anim.json?v=6').then(r=>r.json()).then(a=>{MDL.an=a;done()}).catch(e=>{console.warn('anim',e);n++});
+ for(const a of ['camel','fox','lizard'])ld.load('mdl/'+a+'.glb?v=1',g=>{let m=null;g.scene.traverse(o=>{if(o.isMesh&&!m)m=o});if(m)MDL.ani[a]=m},undefined,e=>console.warn('animal',a,e));
  ['p0','p1','gk','p2','p3','p4','p5'].forEach((f,i)=>ld.load('mdl/'+f+'.glb?v=2',g=>{sc[i]=g.scene;done()},undefined,e=>{console.warn('model',f,e);done()}));
 }
 function prepM(scene,gk){
@@ -2350,6 +2364,48 @@ function gkTex(src,col){
  for(let i=0;i<a.length;i+=4){const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
   if(gg===mx&&mx>40&&(mx-mn)/mx>.35&&gg>r*1.12&&gg>b*1.4){const l=(r*.3+gg*.59+b*.11)/(.3*150+.59*215+.11*60),f=Math.min(1.6,l*1.35);a[i]=Math.min(255,tr*f);a[i+1]=Math.min(255,tg*f);a[i+2]=Math.min(255,tb*f)}}
  g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.flipY=src.flipY;t.wrapS=src.wrapS;t.wrapT=src.wrapT;t.anisotropy=4;return t;
+}
+/* desert animals outside the stands (Higgsfield picture -> 3D model, no skeleton): the walk is done in the vertex shader.
+   Legs below the belly line (lt) swing front/back about the hip, diagonal pairs together; the fox's tail wags; the lizard wiggles its whole body.
+   A camel caravan plods round the stadium, fennec foxes trot about behind the goals and stop to look around, lizards dart and freeze. */
+const ANI={camel:{k:44,lt:-.08,ly:-.75,zc:-.3,tz:-9,lx:9,wg:0,amp:.34},fox:{k:19,lt:-.2,ly:-.63,zc:.05,tz:-.4,lx:9,wg:0,amp:.55},lizard:{k:13,lt:-.18,ly:-.32,zc:9,tz:-9,lx:.3,wg:1,amp:.5}};
+function animalsInit(R){
+ const T=THREE,L=[];R.anm=L;
+ const mk=(kind)=>{const src=MDL.ani[kind],c=ANI[kind],u={ph:{value:0},am:{value:0}};
+  const tx=src.material.map;if(tx){tx.encoding=T.LinearEncoding;tx.anisotropy=4;tx.needsUpdate=true}
+  const mat=new T.MeshLambertMaterial({map:tx});
+  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);sh.vertexShader='uniform float ph,am;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   {vec3 p=position;float lt=${c.lt.toFixed(3)};
+    ${c.lx<5?'':`if(p.y<lt&&p.z>${c.tz.toFixed(3)}){float s=(p.z>${c.zc.toFixed(3)}?1.:-1.)*(p.x>0.?1.:-1.),a=am*sin(ph+(s>0.?0.:3.1416));transformed.z+=(lt-p.y)*a;transformed.y+=max(0.,-cos(ph+(s>0.?0.:3.1416)))*(lt-p.y)*am*.12;}`}
+    if(abs(p.x)>${c.lx.toFixed(3)}&&p.y<lt){float a=am*sin(ph+(p.x*p.z>0.?0.:3.1416));transformed.z+=(abs(p.x)-${c.lx.toFixed(3)})*a*1.6;}
+    if(p.z<${c.tz.toFixed(3)})transformed.x+=sin(ph*.7)*(${c.tz.toFixed(3)}-p.z)*.35*max(am,.15);
+    ${c.wg?'transformed.x+=sin(p.z*5.-ph)*.09*am*2.;':''}}`)};
+  const m=new T.Mesh(src.geometry,mat);m.scale.setScalar(c.k);m.castShadow=!isTouch;R.sc.add(m);
+  const by=-(src.geometry.boundingBox||(src.geometry.computeBoundingBox(),src.geometry.boundingBox)).min.y*c.k;
+  return {m,u,c,kind,by,x:0,z:0,ry:0,tx:0,tz:0,st:0,w:0,sp:0,ph:Math.random()*6}};
+ const n=isTouch?[2,1,2]:[3,2,3];
+ /* camels: nose to tail along a loop round the stadium (inside the flat ground) */
+ const P=[[1380,1060],[-1380,1060],[-1380,-1060],[1380,-1060]];
+ for(let i=0;i<n[0];i++){const a=mk('camel');a.path=P;a.seg=0;a.off=i*110;a.sp=24;L.push(a)}
+ for(let i=0;i<n[1];i++){const a=mk('fox');a.side=i%2?-1:1;a.x=a.side*(1150+Math.random()*250);a.z=(Math.random()*2-1)*800;L.push(a)}
+ for(let i=0;i<n[2];i++){const a=mk('lizard');a.side=i%2?-1:1;a.x=a.side*(1040+Math.random()*160);a.z=(Math.random()*2-1)*700;L.push(a)}
+ /* the caravan starts strung out along the first leg */
+ for(const a of L)if(a.kind==='camel'){a.x=1380;a.z=1060-a.off;a.seg=3;a.d=0}
+}
+function animalsStep(R,dt){
+ dt=Math.min(dt,.1);
+ for(const a of R.anm){let mv=0;
+  if(a.kind==='camel'){const p=a.path[a.seg],dx=p[0]-a.x,dz=p[1]-a.z,d=Math.hypot(dx,dz);if(d<20){a.seg=(a.seg+1)%a.path.length}else{const v=a.sp*dt;a.x+=dx/d*v;a.z+=dz/d*v;a.try=Math.atan2(dx,dz);mv=1}}
+  else{const fox=a.kind==='fox';
+   if(a.st<=0&&a.w<=0){/* pick a new spot nearby, then go */a.tx=a.side*(fox?1100+Math.random()*330:1030+Math.random()*200);a.tz=cl(a.z+(Math.random()*2-1)*(fox?600:160),-1000,1000);a.st=1}
+   if(a.st>0){const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);if(d<6){a.st=0;a.w=fox?1.5+Math.random()*3:.8+Math.random()*2.5}else{const v=(fox?70:120)*dt;a.x+=dx/d*Math.min(v,d);a.z+=dz/d*Math.min(v,d);a.try=Math.atan2(dx,dz);mv=1}}
+   else{a.w-=dt;if(fox&&Math.random()<dt*.8)a.try=a.ry+(Math.random()*2-1)*.9}}
+  /* turn smoothly toward where it is going; stride speed follows the ground speed */
+  let dr=(a.try??a.ry)-a.ry;dr=Math.atan2(Math.sin(dr),Math.cos(dr));a.ry+=dr*Math.min(1,dt*(a.kind==='lizard'?14:4));
+  const tgA=mv?a.c.amp:0;a.u.am.value+=(tgA-a.u.am.value)*Math.min(1,dt*8);
+  a.ph+=dt*(a.kind==='camel'?3.4:a.kind==='fox'?13:22)*(mv?1:0);a.u.ph.value=a.ph;
+  const bob=a.kind==='lizard'?0:Math.abs(Math.sin(a.ph))*a.c.k*.02*a.u.am.value/a.c.amp;
+  a.m.position.set(a.x,a.by+bob,a.z);a.m.rotation.y=a.ry}
 }
 function makeQ(p){
  const T=THREE,M=p.gk?MDL.q[2]:[MDL.q[p.team],MDL.q[3+p.team],MDL.q[5+p.team]][(p.i||0)%3]||MDL.q[p.team],o=T.SkeletonUtils.clone(M.scene);
@@ -2499,6 +2555,7 @@ function render3D(dt){
   if(c){R.ring.visible=true;R.ring.position.x=c.x-W/2;R.ring.position.z=c.y-H/2;R.ring.rotation.y=Math.atan2(-c.fy,c.fx)}
   {const q=S.pt;R.prr.visible=!!(q&&c&&b.own===c&&S.phase==='play');if(R.prr.visible){R.prr.position.x=q.x-W/2;R.prr.position.z=q.y-H/2;R.prr.scale.setScalar(1+.08*Math.sin(R.clock*8))}}
   if(c&&b.tgt===c&&!b.own&&S.phase==='play'){const ip=icpt(c);R.mark.visible=true;R.mark.position.x=ip.x-W/2;R.mark.position.z=ip.y-H/2}
+  if(!R.anm&&MDL.ani.camel&&MDL.ani.fox&&MDL.ani.lizard)animalsInit(R);if(R.anm)animalsStep(R,dt);
   {const g=S.phase==='goal'&&!RPL.on;if(g!==R.cg){R.cg=g;for(const [m,a,b2] of R.crm){m.map=g?b2:a;m.needsUpdate=true}}}
   const bm=R.ball;bm.visible=true;
   const dx=b.x-R.lb.x,dz=b.y-R.lb.y,d=hyp(dx,dz);
