@@ -1268,14 +1268,14 @@ function areaPath(c,left){
  else{c.moveTo(sx+Math.cos(Math.PI-a)*CC,gy+Math.sin(Math.PI-a)*CC);c.arc(sx,gy,CC,Math.PI-a,Math.PI+a)}
 }
 /* artwork made with Higgsfield: kit fabrics, sand pitch, ad boards (team crests are used by the menu and score bar through CSS) */
-const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
+const IMG={};for(const n of ['pitch','ad0','ad1','emb0','emb1','crowd','rock','ads']){const im=new Image();im.src='img/'+n+(n.startsWith('emb')?'.png':'.jpg');IMG[n]=im}
 const imgOK=n=>{const i=IMG[n];return !!(i&&i.complete&&i.naturalWidth)};
 function drawCourt(c){
  /* a desert sand pitch: sand photo (made with Higgsfield, tiled), raked bands, wind ripples, scuffed goalmouths, pebbles and chalk lines */
  c.fillStyle='#bba680';c.fillRect(-60,-46,W+120,H+92);
  let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const pat=imgOK('pitch')&&c.createPattern?c.createPattern(IMG.pitch,'repeat'):null;
- if(pat){try{pat.setTransform&&pat.setTransform(new DOMMatrix().scale(.55))}catch(e){}c.fillStyle=pat;c.fillRect(-60,-46,W+120,H+92)}
+ if(pat){try{pat.setTransform&&pat.setTransform(new DOMMatrix().scale(IMG.pitch.naturalWidth>600?.275:.55))}catch(e){}c.fillStyle=pat;c.fillRect(-60,-46,W+120,H+92)}
  else for(let k=0;k<9000;k++){c.fillStyle=rn()<.5?`rgba(120,80,35,${.06+rn()*.08})`:`rgba(255,236,190,${.05+rn()*.07})`;c.fillRect(-60+rn()*(W+120),-46+rn()*(H+92),1.2+rn()*2.2,1)}
  /* raked bands: the groundsman drags the sand flat in wide strips */
  const NB=18,bw=W/NB;for(let i=-1;i<=NB;i++){c.fillStyle=i%2?'rgba(255,244,215,.06)':'rgba(90,60,25,.035)';c.fillRect(i*bw,-46,bw+.5,H+92)}
@@ -1713,7 +1713,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 61':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 62':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
@@ -2046,19 +2046,21 @@ function desert3D(T,sc){
  for(let i=0;i<NS;i++){const [x,z]=spot(0,3400),s0=5+rn()*9;e.set(0,rn()*3,0);q.setFromEuler(e);mt.compose(v.set(x,H0(x,z)+s0*.25,z),q,sv.set(s0*(1+rn()*.5),s0*.55,s0));sb.setMatrixAt(i,mt)}
  sc.add(sb);
  /* sandstone buttes and mesas: steep layered cliffs with flat tops and a rubble skirt, red-orange bands, hazing out with distance */
- {const parts=[],c0=new T.Color(0xb8693d),cl1=new T.Color(0xd39563),cd=new T.Color(0x84462a),cc=new T.Color(),NM=isTouch?12:28;
+ {const WH=new T.Color(0xffffff),parts=[],c0=new T.Color(0xb8693d),cl1=new T.Color(0xd39563),cd=new T.Color(0x84462a),cc=new T.Color(),NM=isTouch?12:28;
   for(let k=0;k<NM;k++){const a=k/NM*Math.PI*2+rn()*.18,rr=3600+rn()*4600,x=Math.cos(a)*rr*1.25,z=Math.sin(a)*rr,rad=220+rn()*620,h=220+rn()*560,sdk=rn()*50;
    const g=new T.CylinderGeometry(rad*.86,rad,h,isTouch?14:22,isTouch?5:8).toNonIndexed(),pp=g.attributes.position,col=new Float32Array(pp.count*3);
    for(let i=0;i<pp.count;i++){const px=pp.getX(i),py=pp.getY(i),pz=pp.getZ(i),an=Math.atan2(pz,px),yy=py/h+.5;
     let f=1+(vn(an*2.2+sdk,yy*1.5)-.5)*.55+(vn(an*7+sdk,yy*6)-.5)*.16;if(yy<.18)f*=1+(.18-yy)*2.2;
     const ny=yy>.99?py+(vn(an*3+sdk,2)-.5)*h*.06:py;pp.setXYZ(i,px*f,ny,pz*f);
     const st=Math.sin(yy*22+vn(an*1.5+sdk,yy*3)*3);cc.copy(c0).lerp(st>0?cl1:cd,Math.abs(st)*.55);if(yy<.18)cc.lerp(new T.Color(0xc99a6a),.5);
-    col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}
+    cc.lerp(WH,.62);col[i*3]=cc.r;col[i*3+1]=cc.g;col[i*3+2]=cc.b}
+   {const uv=g.attributes.uv,su=Math.max(2,Math.round(Math.PI*2*rad/520)),sv2=h/520;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*su,uv.getY(i)*sv2)}
    g.setAttribute('color',new T.BufferAttribute(col,3));g.translate(x,H0(x,z)+h/2-30,z);parts.push(g)}
-  let n=0;for(const g of parts)n+=g.attributes.position.count;const P=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
-  for(const g of parts){P.set(g.attributes.position.array,o*3);C.set(g.attributes.color.array,o*3);o+=g.attributes.position.count;g.dispose()}
-  const mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(P,3));mg.setAttribute('color',new T.BufferAttribute(C,3));mg.computeVertexNormals();
-  sc.add(new T.Mesh(mg,new T.MeshLambertMaterial({vertexColors:true})))}
+  let n=0;for(const g of parts)n+=g.attributes.position.count;const P=new Float32Array(n*3),C=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
+  for(const g of parts){P.set(g.attributes.position.array,o*3);C.set(g.attributes.color.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose()}
+  const mg=new T.BufferGeometry();mg.setAttribute('position',new T.BufferAttribute(P,3));mg.setAttribute('color',new T.BufferAttribute(C,3));mg.setAttribute('uv',new T.BufferAttribute(U,2));mg.computeVertexNormals();
+  const rt=new T.Texture(IMG.rock);rt.wrapS=rt.wrapT=T.RepeatWrapping;rt.anisotropy=4;const rf=()=>{rt.image=IMG.rock;rt.needsUpdate=true};if(imgOK('rock'))rf();else IMG.rock.addEventListener('load',rf);
+  sc.add(new T.Mesh(mg,new T.MeshLambertMaterial({vertexColors:true,map:rt})))}
  /* horizon: jagged rocky ridges far out, already hazed (no fog on them) */
  {const N=240,R=10800,pos=[],cl=[],ix=[],hz=new T.Color(0xe0cdb2),rc=new T.Color(0xb58467),tt=new T.Color();
   for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,r1=vn(i*.07,1.3),r2=vn(i*.5,4.1),pl=Math.min(1,Math.max(0,(r1-.38)*4.5)),h=(fd(pl)*700+r2*60+60)*(.6+.6*vn(i*.02,9)),x=Math.cos(a)*R,z=Math.sin(a)*R*.9;
@@ -2111,27 +2113,27 @@ function init3D(){
  }
  const ads=[['#5b4a30','#f1e4c8','ARC ONLINE','ad0','emb0'],['#4a3d28','#f0c27a','11v11 DESERT CUP','ad1','emb1'],['#5b4a30','#f1e4c8','아크 온라인 리그','ad0','emb0'],['#4a3d28','#e8d39a','SAND ARENA','ad1','emb1']];
  const AS=isTouch?1:2;
- const adT=tex(1024*AS,64*AS,(g,w,h)=>{g.setTransform(AS,0,0,AS,0,0);ads.forEach((it,i)=>{const x0=i*256,art=imgOK(it[3]);g.fillStyle=it[0];g.fillRect(x0,0,256,64);
+ const adT=tex(2048*AS,64*AS,(g,w,h)=>{g.setTransform(AS,0,0,AS,0,0);for(let j=0;j<4;j++){g.fillStyle='#3d3222';g.fillRect(j*512+256,0,256,64);if(imgOK('ads'))g.drawImage(IMG.ads,j*512,0,512,128,j*512+256,0,256,64)}ads.forEach((it,i)=>{const x0=i*512,art=imgOK(it[3]);g.fillStyle=it[0];g.fillRect(x0,0,256,64);
   if(art){g.drawImage(IMG[it[3]],x0,0,256,64);g.fillStyle='rgba(20,14,6,.38)';g.fillRect(x0,0,256,64)}
   let tx=x0+128;if(imgOK(it[4])){g.drawImage(IMG[it[4]],x0+8,6,52,52);tx=x0+150}
   g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x0,59,256,2);g.fillStyle=art?'#fff8ea':it[1];g.font='900 22px "Noto Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';
   if(art){g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=4}g.fillText(it[2],tx,34,art&&tx>x0+128?180:240);g.shadowBlur=0})});
  const adC=[],adL=()=>{adT.redraw();adT.needsUpdate=true;for(const t of adC)t.needsUpdate=true};
- for(const n of ['ad0','ad1','emb0','emb1'])if(!imgOK(n))IMG[n].addEventListener('load',adL);
+ for(const n of ['ad0','ad1','emb0','emb1','ads'])if(!imgOK(n))IMG[n].addEventListener('load',adL);
  const dk=new T.MeshLambertMaterial({color:0x6e5a3a});
- const board=(len,x,z,ry)=>{const at=cloneT(adT,len/520,1);adC.push(at);const m=new T.MeshBasicMaterial({map:at});const b=new T.Mesh(new T.BoxGeometry(len,16,3),[dk,dk,dk,dk,m,m]);b.position.set(x,8,z);b.rotation.y=ry;b.castShadow=true;sc.add(b)};
+ const board=(len,x,z,ry)=>{const at=cloneT(adT,len/1040,1);adC.push(at);const m=new T.MeshBasicMaterial({map:at});const b=new T.Mesh(new T.BoxGeometry(len,16,3),[dk,dk,dk,dk,m,m]);b.position.set(x,8,z);b.rotation.y=ry;b.castShadow=true;sc.add(b)};
  board(W+100,0,-(H/2+42),0);board(W+100,0,H/2+42,0);board(H+80,-(W/2+52),0,Math.PI/2);board(H+80,W/2+52,0,Math.PI/2);
  /* corner flags: thin pole and a small flag at each corner */
  {const fm=new T.MeshLambertMaterial({color:0xffd23a,side:T.DoubleSide});for(const [x,z] of [[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]]){
   const pl=rod(40,.7);pl.position.set(x,20,z);sc.add(pl);const fl=new T.Mesh(new T.PlaneGeometry(9,6.5),fm);fl.position.set(x+(x<0?4.5:-4.5),36.5,z);sc.add(fl)}}
  const cols=['#2b3440','#d7dbe0','#1c2230','#7e1d26','#3a3f47','#e9ecef','#20262e','#5a6470','#97202b','#cfd4da'];
- const crowd=tex(512,256,(g,w,h)=>{g.fillStyle='#7a5b36';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){g.fillStyle='#634829';g.fillRect(0,y+11,w,4);for(let x=4+((y/16)%2)*5;x<w;x+=10){g.fillStyle=cols[Math.random()*cols.length|0];g.fillRect(x-3.5,y+5,7,6);g.fillStyle=['#f1c9a5','#c68a62','#8d5a3b','#2a1d14'][Math.random()*4|0];g.beginPath();g.arc(x,y+3,2.8,0,Math.PI*2);g.fill()}}});
- const crowdT=[];
+ const crowd=tex(isTouch?512:1024,isTouch?288:576,(g,w,h)=>{if(imgOK('crowd')){g.drawImage(IMG.crowd,0,0,w,h);return}g.fillStyle='#7a5b36';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){g.fillStyle='#634829';g.fillRect(0,y+11,w,4);for(let x=4+((y/16)%2)*5;x<w;x+=10){g.fillStyle=cols[Math.random()*cols.length|0];g.fillRect(x-3.5,y+5,7,6);g.fillStyle=['#f1c9a5','#c68a62','#8d5a3b','#2a1d14'][Math.random()*4|0];g.beginPath();g.arc(x,y+3,2.8,0,Math.PI*2);g.fill()}}});
+ const crowdT=[];if(!imgOK('crowd'))IMG.crowd.addEventListener('load',()=>{crowd.redraw();crowd.needsUpdate=true;for(const t of crowdT){t.image=crowd.image;t.needsUpdate=true}});
  /* stands along both touchlines (a gap in the middle of the far one), raked crowd, coloured front band, concrete back wall and ends */
  {const D=330,HS=150,th=Math.atan2(HS,D),sl=Math.hypot(HS,D),con=new T.MeshLambertMaterial({color:0xc9c2b6}),dk2=new T.MeshLambertMaterial({color:0x6b6f78});
   const band=tex(512,16,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);['#2e64c8','#7a3fc4','#e0513a','#f2a33a','#2e9fd0','#2e64c8'].forEach((c,i,a)=>gr.addColorStop(i/(a.length-1),c));g.fillStyle=gr;g.fillRect(0,0,w,h)});
   const sect=(len,x,side)=>{const g=new T.Group();g.position.set(x,0,side*(H/2+80));if(side>0)g.rotation.y=Math.PI;
-   const ctx=cloneT(crowd,len/300,1.6);crowdT.push(ctx);const m=new T.Mesh(new T.PlaneGeometry(len,sl),new T.MeshLambertMaterial({map:ctx}));m.rotation.x=-(Math.PI/2-th);m.position.set(0,HS/2+10,-D/2);g.add(m);
+   const ctx=cloneT(crowd,len/340,1.25);crowdT.push(ctx);const m=new T.Mesh(new T.PlaneGeometry(len,sl),new T.MeshLambertMaterial({map:ctx}));m.rotation.x=-(Math.PI/2-th);m.position.set(0,HS/2+10,-D/2);g.add(m);
    const fb=new T.Mesh(new T.PlaneGeometry(len,12),new T.MeshBasicMaterial({map:cloneT(band,len/600,1)}));fb.position.set(0,6,4);g.add(fb);
    const bw=new T.Mesh(new T.BoxGeometry(len+8,HS+34,8),con);bw.position.set(0,(HS+34)/2,-D-4);g.add(bw);
    for(const e of [-1,1]){const sw=new T.Mesh(new T.BoxGeometry(6,HS+34,D+8),con);sw.position.set(e*(len/2+3),(HS+34)/2,-D/2);g.add(sw)}
@@ -2261,14 +2263,15 @@ function makeP(p){
 /* real 3D players (made with Higgsfield: picture -> rigged model): one skinned model per team and one keeper, cloned per player (1 draw call each).
    The code model's joints (legs, shins, arms, elbows, head) are kept as empty objects that the pose code below still sets every frame;
    poseQ copies those angles onto the matching bones, so running, kicks, tackles, slides and dives all carry over. ?oldp keeps the old code players. */
-const MDL={on:0,q:[null,null,null],an:null};
+const MDL={on:0,q:[null,null,null,null,null],an:null};
 const QJ=[['legs',0,'LeftUpLeg'],['legs',1,'RightUpLeg'],['shins',0,'LeftLeg'],['shins',1,'RightLeg'],['arms',0,'LeftArm'],['arms',1,'RightArm'],['elbows',0,'LeftForeArm'],['elbows',1,'RightForeArm'],['head',-1,'Head']];
 function loadModels(){
  if(!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils||/[?&]oldp/.test(location.search))return;
  const ld=new THREE.GLTFLoader();let n=0,sc=[];
- const done=()=>{if(++n<4||!MDL.an)return;sc.forEach((g,i)=>{try{MDL.q[i]=prepM(g,i===2)}catch(e){console.warn(e)}});if(MDL.q.every(x=>x)){MDL.on=1;if(R3)R3.game=null}};
- fetch('mdl/anim.json?v=3').then(r=>r.json()).then(a=>{MDL.an=a;done()}).catch(e=>{console.warn('anim',e);n++});
- ['p0','p1','gk'].forEach((f,i)=>ld.load('mdl/'+f+'.glb?v=1',g=>{sc[i]=g.scene;done()},undefined,e=>console.warn('model',f,e)));
+ /* p0/p1 the two kits, gk the keeper, p2/p3 a second face and build for each kit (optional: if they fail the first ones are used) */
+ const done=()=>{if(++n<6||!MDL.an)return;sc.forEach((g,i)=>{if(g)try{MDL.q[i]=prepM(g,i===2)}catch(e){console.warn(e)}});if(MDL.q[0]&&MDL.q[1]&&MDL.q[2]){MDL.on=1;if(R3)R3.game=null}};
+ fetch('mdl/anim.json?v=5').then(r=>r.json()).then(a=>{MDL.an=a;done()}).catch(e=>{console.warn('anim',e);n++});
+ ['p0','p1','gk','p2','p3'].forEach((f,i)=>ld.load('mdl/'+f+'.glb?v=1',g=>{sc[i]=g.scene;done()},undefined,e=>{console.warn('model',f,e);done()}));
 }
 function prepM(scene,gk){
  const T=THREE;let sk=null;scene.traverse(c=>{if(c.isSkinnedMesh)sk=c});
@@ -2312,7 +2315,7 @@ function gkTex(src,col){
  g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.flipY=src.flipY;t.wrapS=src.wrapS;t.wrapT=src.wrapT;t.anisotropy=4;return t;
 }
 function makeQ(p){
- const T=THREE,M=MDL.q[p.gk?2:p.team],o=T.SkeletonUtils.clone(M.scene);
+ const T=THREE,M=p.gk?MDL.q[2]:((p.i||0)&1)&&MDL.q[3+p.team]||MDL.q[p.team],o=T.SkeletonUtils.clone(M.scene);
  const root=new T.Group(),body=new T.Group(),wrap=new T.Group();root.add(body);body.add(wrap);wrap.add(o);wrap.rotation.y=Math.PI/2;wrap.scale.setScalar(M.k);
  const B={};o.traverse(c=>{if(c.isBone)B[c.name]=c;if(c.isSkinnedMesh){c.material=M.mats[p.gk?p.team:0];c.castShadow=!isTouch&&!(R3&&R3.lq);c.frustumCulled=false;c.name='bk'}});
  const G=()=>new T.Object3D(),legs=[G(),G()],shins=[G(),G()],arms=[G(),G()],elbows=[G(),G()],head=G();
@@ -2322,16 +2325,26 @@ function makeQ(p){
  const mx=new T.AnimationMixer(o),ac={};
  for(const nm of ANIMS){const a=mx.clipAction(M.clips[nm]);a.setEffectiveTimeScale(0);a.setEffectiveWeight(0);a.play();ac[nm]={a,w:0,t:Math.random()*M.clips[nm].duration,d:M.clips[nm].duration}}
  const rb=M.rest.map(([n,q,ps])=>[B[n],q,ps]);
- return {root,body,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0,ry:null,ln:0,q,tq:new T.Quaternion(),te:new T.Euler(),mx,ac,rb,kw:0,sp:1,hb:B.Head,hj:M.J.Head};
+ return {root,body,wrap,k:M.k,legs,shins,arms,elbows,head,sd,hy:0,sf:0,lp:0,rn:0,ry:null,ln:0,q,tq:new T.Quaternion(),te:new T.Euler(),mx,ac,rb,kw:0,sp:1,hb:B.Head,hj:M.J.Head,on:null,ol:null,ot:0,ow:0};
 }
 /* clip natural ground speeds (game units/s, about 28 per metre): playback speeds up or slows down with the player's real speed */
-const ANIMS=['idle','walk','run3','back','left','right','kick'],ANS={walk:40,run3:110,back:38,left:30,right:30};
+const ANIMS=['idle','walk','run3','back','left','right','kick','slide','dive','header','fall','cheer','pump'],ANS={walk:40,run3:110,back:38,left:30,right:30};
+/* one-shot recorded moves: [clip, start time, playback rate, end time (held), loop] */
+const OSH={slide:['slide',.22,1.75,.98],dive:['dive',.8,.5,1.22],fall:['fall',.12,1.7,1.45],header:['header',.42,1.7,1.02],cheer:['cheer',0,1,0,1],pump:['pump',0,1,0,1]};
 function animQ(m,p,dt){
  const sp=hyp(p.vx,p.vy),gp=S.phase==='goal'&&p.team===S.gTeam;
  /* moves the clips don't have (slide, dive, falling, header, keeper holding the ball, celebrating): the code pose as before, from the rest pose */
- const own=p.sl>0||p.flT>0||p.dv>0||p.hdT>0||(p.gk&&S.b.own===p&&p.gkh>0)||gp;
- if(own){m.sp=1;for(const [b,q,ps] of m.rb){b.quaternion.copy(q);b.position.copy(ps)}poseQ(m);return}
+ /* recorded one-shot moves: slide tackle, keeper dive, falling, header jump, goal celebration */
+ const on=p.sl>0?'slide':p.dv>0&&p.gk?'dive':p.flT>0?'fall':p.hdT>0?'header':gp?((p.i||0)&1?'pump':'cheer'):null;
+ /* only the keeper holding the ball keeps the code pose (no clip for it) */
+ if(!on&&p.gk&&S.b.own===p&&p.gkh>0){m.sp=1;m.wrap.scale.x=m.k;for(const [b,q,ps] of m.rb){b.quaternion.copy(q);b.position.copy(ps)}poseQ(m);return}
  if(m.sp){m.sp=0}
+ if(on!==m.on){m.on=on;m.ot=0}
+ m.ow+=((on?1:0)-m.ow)*Math.min(1,dt*(on?16:6));
+ /* the dive keeps the code's sideways tip and lift of the whole keeper; the clip gives the reaching arms and tucked legs */
+ if(on){m.ot+=dt;if(on!=='dive'){m.root.rotation.x=0;m.root.position.y=0}m.body.position.y=0;m.body.rotation.set(0,0,0);m.ol=on}
+ /* a dive to the keeper's left plays the right-hand dive mirrored */
+ m.wrap.scale.x=on==='dive'&&(p.dvs||1)<0?-m.k:m.k;
  const fx=p.fx,fy=p.fy,fw=sp>1?(p.vx*fx+p.vy*fy)/sp:1,sd=sp>1?(p.vy*fx-p.vx*fy)/sp:0;
  const tw=m.tw||(m.tw={});for(const k in ANS)tw[k]=0;tw.idle=0;
  if(sp<14)tw.idle=1;
@@ -2342,11 +2355,13 @@ function animQ(m,p,dt){
  const kk=p.kT>0?1:0;m.kw+=(kk-m.kw)*Math.min(1,dt*(kk?30:9));
  const ka=m.ac.kick;if(kk)ka.t=.48+(1-p.kT/.32)*.52;
  const r=Math.min(1,dt*7);
- for(const nm in tw){const c=m.ac[nm];c.w+=(tw[nm]-c.w)*r;const n=ANS[nm];c.t+=dt*(n?cl(sp/n,.55,nm==='run3'?2.6:2.1):1);c.a.time=c.t%c.d;c.a.setEffectiveWeight(c.w*(1-m.kw))}
- ka.a.time=Math.min(ka.d,ka.t);ka.a.setEffectiveWeight(m.kw);
+ for(const nm in tw){const c=m.ac[nm];c.w+=(tw[nm]-c.w)*r;const n=ANS[nm];c.t+=dt*(n?cl(sp/n,.55,nm==='run3'?2.6:2.1):1);c.a.time=c.t%c.d;c.a.setEffectiveWeight(c.w*(1-m.kw)*(1-m.ow))}
+ ka.a.time=Math.min(ka.d,ka.t);ka.a.setEffectiveWeight(m.kw*(1-m.ow));
+ for(const k in OSH){const c=m.ac[OSH[k][0]];c.a.setEffectiveWeight(0)}
+ if(m.ol&&m.ow>.002){const o=OSH[m.ol],c=m.ac[o[0]];let t=o[1]+m.ot*o[2];t=o[4]?(t+(p.i||0)*.37)%c.d:Math.min(o[3],t);c.a.time=t;c.a.setEffectiveWeight(m.ow)}
  m.mx.update(0);
  /* body: keep only the lean into turns from the code pose, the clips move the hips themselves */
- m.body.position.y=0;m.body.rotation.set(m.ln*.7,0,0);
+ m.body.position.y=0;m.body.rotation.set(m.ln*.7*(1-m.ow),0,0);
  /* the head still turns to follow the ball */
  const j=m.hj;m.tq.setFromAxisAngle(R3.v1.set(0,1,0),m.hy);m.hb.quaternion.premultiply(j.A).premultiply(m.tq).premultiply(j.Ai);
 }
