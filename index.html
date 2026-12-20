@@ -1563,7 +1563,7 @@ function mkRelayRoom(){
     fin2(TURN)}).catch(()=>fin2(TURN))}catch(e){fin2(TURN)}});return TURNp};
  /* after a failed try with a peer, the next try uses only the TURN relay (works on any network that reaches the internet, also when the Wi-Fi
     hides devices from each other); tries alternate so a direct link is still found when it becomes possible */
- const NF={},iceCfg=id=>TONLY||(TURN&&TURN.length&&(NF[id]||0)%2===1)?{iceServers:TURN||[],iceTransportPolicy:'relay'}:{iceServers:ICE.concat(TURN||[])};
+ const NF={},iceCfg=(id,fr)=>TONLY||(TURN&&TURN.length&&(fr||(NF[id]||0)%2===1))?{iceServers:TURN||[],iceTransportPolicy:'relay'}:{iceServers:ICE.concat(TURN||[])};
  const DCMAX=16000,RTC=new Map(),noRTC=/[?&]nortc/.test(location.search)||typeof RTCPeerConnection!=='function';
  if(!noRTC)setTimeout(()=>turnGet(),300);
  const sig=(to,o)=>{o.f=ME;pub('/s/'+to,o)};
@@ -1587,27 +1587,27 @@ function mkRelayRoom(){
   dc.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;const v=R.view.get(id);if(!v)return;
    if(m.k==='i'&&m.i&&typeof m.i==='object'){v.pr.i=m.i;v.seen=Date.now()}
    else if(m.k==='g'&&m.gm&&typeof m.gm==='object'&&!gmOld(v.pr.gm,m.gm)){v.pr.gm=m.gm;v.seen=Date.now();emit()}}}
- function mkPC(id){rtcClose(id);const cfg=iceCfg(id),pc=new RTCPeerConnection(cfg),c={pc,dc:null,q:[],rd:false,t:Date.now()};c.g=DG[id]={t:c.t,lt:{},rt:{},rl:0,ok:0,st:'',tn:TURN&&TURN.length?1:0,ro:cfg.iceTransportPolicy==='relay'?1:0};RTC.set(id,c);
+ function mkPC(id,fr){rtcClose(id);const cfg=iceCfg(id,fr),pc=new RTCPeerConnection(cfg),c={pc,dc:null,q:[],rd:false,t:Date.now()};c.g=DG[id]={t:c.t,lt:{},rt:{},rl:0,ok:0,st:'',tn:TURN&&TURN.length?1:0,ro:cfg.iceTransportPolicy==='relay'?1:0,an:0,rn:0};RTC.set(id,c);
   pc.onicecandidate=e=>{if(e.candidate){c.g.lt[ctype(e.candidate.candidate)]=1;sig(id,{t:'c',c:e.candidate.toJSON?e.candidate.toJSON():e.candidate})}};
   pc.oniceconnectionstatechange=()=>{c.g.st=pc.iceConnectionState};
   pc.onconnectionstatechange=()=>{if((pc.connectionState==='failed'||pc.connectionState==='closed')&&RTC.get(id)===c){if(!c.ok)NF[id]=(NF[id]||0)+1;rtcClose(id);R.fail[id]=Date.now();for(const f of R.dcs)try{f(id,false)}catch(e){}}};
   return c}
  async function onSig(m){const id=m.f;if(typeof id!=='string'||!/^[0-9a-z]{4,24}$/.test(id)||id===ME||noRTC)return;
   try{
-   if(m.t==='o'&&m.d){{const p0=RTC.get(id);if(p0&&!p0.ok)NF[id]=(NF[id]||0)+1}rtcClose(id);EQ[id]=[];if(!TURN)await turnGet();const c=mkPC(id);c.pc.ondatachannel=e=>dcBind(id,c,e.channel);await c.pc.setRemoteDescription(m.d);c.rd=true;
+   if(m.t==='o'&&m.d){{const p0=RTC.get(id);if(p0&&!p0.ok)NF[id]=(NF[id]||0)+1}rtcClose(id);EQ[id]=[];if(!TURN)await turnGet();const c=mkPC(id,!!m.r);c.pc.ondatachannel=e=>dcBind(id,c,e.channel);await c.pc.setRemoteDescription(m.d);c.rd=true;
     for(const x of c.q.splice(0))try{await c.pc.addIceCandidate(x)}catch(e){}
     for(const q of (EQ[id]||[]).splice(0))onSig(q);
     const a=await c.pc.createAnswer();await c.pc.setLocalDescription(a);sig(id,{t:'a',d:c.pc.localDescription})}
    else{const c=RTC.get(id);if(!c){if(m.t==='c'&&EQ[id]&&EQ[id].length<60)EQ[id].push(m);return}
-    if(m.t==='a'&&m.d&&!c.rd){await c.pc.setRemoteDescription(m.d&&typeof m.d.sdp==='string'?{type:m.d.type,sdp:fixIp(m.d.sdp)}:m.d);c.rd=true;for(const x of c.q.splice(0))try{await c.pc.addIceCandidate(x)}catch(e){}}
-    else if(m.t==='c'&&m.c){const cs=m.c.candidate,x=typeof cs==='string'?Object.assign({},m.c,{candidate:fixIp(cs)}):m.c;if(typeof cs==='string'){c.g.rt[ctype(cs)]=1;if(/\.local/.test(x.candidate))c.g.rl=1}
+    if(m.t==='a'&&m.d&&!c.rd){c.g.an=1;await c.pc.setRemoteDescription(m.d&&typeof m.d.sdp==='string'?{type:m.d.type,sdp:fixIp(m.d.sdp)}:m.d);c.rd=true;for(const x of c.q.splice(0))try{await c.pc.addIceCandidate(x)}catch(e){}}
+    else if(m.t==='c'&&m.c){const cs=m.c.candidate,x=typeof cs==='string'?Object.assign({},m.c,{candidate:fixIp(cs)}):m.c;if(typeof cs==='string'){c.g.rn++;c.g.rt[ctype(cs)]=1;if(/\.local/.test(x.candidate))c.g.rl=1}
      if(c.rd){try{await c.pc.addIceCandidate(x)}catch(e){}}else c.q.push(x)}}
   }catch(e){}}
  async function rtcTo(id){if(noRTC||!R.up||!id||id===ME)return;R.inTo=id;const c0=RTC.get(id);
   if(c0){if(c0.ok||Date.now()-c0.t<(c0.g&&c0.g.ro?12000:9000))return;NF[id]=(NF[id]||0)+1;rtcClose(id);R.fail[id]=Date.now();return}
   if(Date.now()-(R.fail[id]||0)<8000)return;
   if(!TURN){R.fail[id]=Date.now()-7000;await turnGet();if(RTC.get(id))return}
-  const c=mkPC(id);try{const dc=c.pc.createDataChannel('g',{ordered:false,maxRetransmits:0});dcBind(id,c,dc);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);sig(id,{t:'o',d:c.pc.localDescription})}
+  const c=mkPC(id);try{const dc=c.pc.createDataChannel('g',{ordered:false,maxRetransmits:0});dcBind(id,c,dc);const o=await c.pc.createOffer();await c.pc.setLocalDescription(o);sig(id,{t:'o',d:c.pc.localDescription,r:c.g.ro})}
   catch(e){rtcClose(id);R.fail[id]=Date.now()}}
  function onMsg(topic,buf){
   const parts=String(topic).split('/'),kind=parts[2],id=parts[3];
@@ -1661,7 +1661,8 @@ function mkRelayRoom(){
   rtcTo,dcOpen,turnReady(){return !!TURN},setGmSlow(v){R.gmSlow=!!v},onDc(cb){R.dcs.push(cb)},
   /* why there is no direct link yet (short Korean text for the badge), '' when there is one */
   diag(id){const g=DG[id];if(!g||g.ok||dcOpen(id))return '';if(!g.dn&&Date.now()-g.t<9000&&RTC.get(id))return '직접 연결 시도 중';
-   if(!g.tn)return 'TURN 정보 못 받음 (다시 시도 중)';if(g.ro&&!g.lt.relay)return 'TURN 서버에 못 닿음';if(g.ro)return 'TURN으로도 실패 (다시 시도 중)';
+   if(!g.tn)return 'TURN 정보 못 받음 (다시 시도 중)';if(g.ro&&!g.lt.relay)return 'TURN 서버에 못 닿음';
+   if(g.ro)return !g.an?'TURN 시도: 방장이 응답 안 함':!g.rt.relay?'TURN 시도: 방장 쪽 TURN 없음 (방장도 새로고침)':'TURN으로도 실패 ('+(g.st||'?')+')';
    const ip=hostIp();return g.rl&&!ip?'TURN으로 다시 시도 중 · 같은 망이면 눌러서 방장 IP 입력':ip?'방장 IP '+ip+' 로도 안 붙음 (방화벽 확인)':!g.lt.srflx?'UDP 막힘':'직접 연결 실패'},
   setHostIp(v){try{v=String(v||'').trim();if(v&&!/^(\d{1,3}\.){3}\d{1,3}$/.test(v))return false;v?localStorage.setItem('ark-hostip',v):localStorage.removeItem('ark-hostip');for(const id of [...RTC.keys()]){const c=RTC.get(id);if(!c.ok)rtcClose(id)}R.fail={};return true}catch(e){return false}},
   hostIp,via(id){const g=DG[id];return g&&g.ok&&dcOpen(id)?g.via||'':''},
@@ -1712,7 +1713,7 @@ function lobbyRender(){
  const st=$('lb-st'),L=lobbyPeers(),me=NET.me,H0=hostPeer(),M=seatOwners();
  if(NET.dead){st.textContent=NET.dead==='none'?(window.claude?'이 화면에서는 온라인 대전에 연결할 수 없어요. 혼자 하기로 즐겨 주세요.':NET.noRTC?'이 브라우저는 온라인 대전을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.':'온라인 연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 열어 주세요.'):'온라인 연결이 끊겼어요. 페이지를 새로 열어 주세요.'}
  else if(!NET.room)st.textContent='연결하는 중이에요. 잠시만 기다려 주세요.';
- else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 60':''}`;
+ else st.textContent=`${NET.ext?`'${NET.ext}' 방 `:'로비에 '}${Math.max(1,L.length)}명이 있어요${NET.conn?'':' (다시 연결하는 중)'}${NET.ext?' · 버전 61':''}`;
  const hp=L.find(p=>p.peer===H0),run=hp&&gmOf(hp);
  const nm=p=>cleanName(p&&p.presence&&p.presence.nm);
  $('lb-host').textContent=(NET.ext&&!NET.conn)?(NET.room&&NET.room.stage||'연결하는 중')+(NET.room&&NET.room.fails>=2?'. 인터넷 연결을 확인하거나 휴대폰 데이터로 바꿔 보세요.':'')+(INAPP&&NET.room&&NET.room.fails>=1?' 카카오톡 같은 앱 안에서 열었다면 크롬이나 사파리로 열어 주세요.':''):!NET.room?'':H0===me||!hp?'내가 방장이에요. 자리를 고른 뒤 경기를 시작할 수 있어요.':`방장은 ${nm(hp)}님이에요. 방장이 경기를 시작해요.`;
